@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useServerKeys } from '../contexts/AuthContext';
 import { Loader2, Calendar, CheckCircle, AlertCircle, ChevronLeft, ChevronRight, Circle, ExternalLink } from 'lucide-react';
 import { apiFetch, QuotaError, openQuotaWall } from '../lib/api';
 import { platformOptions, defaultPlatformFlags, flagsFromList } from '../lib/socialPlatforms';
@@ -71,6 +72,7 @@ function detectTimezone() {
 }
 
 export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploadPostKey, uploadUserId, isManaged }) {
+    const serverKeys = useServerKeys();
     const [time, setTime] = useState('12:00');
     const [timezone, setTimezone] = useState(detectTimezone);
     const [platforms, setPlatforms] = useState(defaultPlatformFlags);
@@ -106,7 +108,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
     const selectedPlatforms = Object.keys(platforms).filter(k => platforms[k]);
 
     // Managed (cloud plan/trial) users post with the server-side key — no BYOK needed
-    const canPost = isManaged || (uploadPostKey && uploadUserId);
+    const canPost = isManaged || ((uploadPostKey || serverKeys.uploadPost) && uploadUserId);
 
     const handleScheduleAll = async () => {
         if (!canPost) return;

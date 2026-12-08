@@ -33,6 +33,7 @@ HOME = Path(os.environ.get("OPENSHORTS_COLAB_HOME", "/content/openshorts-runtime
 VENV = HOME / "venv"
 CACHE = HOME / "cache"
 RUNS = Path(os.environ.get("OPENSHORTS_COLAB_RUNS", "/content/openshorts-clips"))
+UPLOADS = Path("/content/uploads")
 LOG = HOME / "server.log"
 PID = HOME / "server.pid"
 PORT = int(os.environ.get("OPENSHORTS_COLAB_PORT", "8000"))
@@ -501,17 +502,20 @@ def stop(timeout=60):
 # --- quick runs -------------------------------------------------------------
 
 def upload():
-    """Upload a video from this computer into the VM; returns its path."""
+    """Pick a video on this computer and copy it into the VM; returns its path,
+    or None when nothing was picked. Colab sends it through the browser in
+    chunks: a big file is quicker from Drive or the dashboard's upload."""
     from google.colab import files
-    target = Path("/content/uploads")
-    target.mkdir(parents=True, exist_ok=True)
-    got = files.upload()
-    paths = []
-    for name, data in got.items():
-        path = target / Path(name).name
-        path.write_bytes(data)
-        paths.append(path)
-    return str(paths[0]) if len(paths) == 1 else [str(p) for p in paths]
+    # Colab writes the files into target_dir itself (renaming clashes to
+    # "name (1).mp4") and returns {saved path: bytes}: only the paths are used.
+    saved = [str(Path(p).resolve()) for p in files.upload(target_dir=str(UPLOADS))]
+    if not saved:
+        _say("No file picked: run the cell again and choose a video.")
+        return None
+    if len(saved) > 1:
+        _say(f"{len(saved)} files picked: clipping {Path(saved[0]).name}. "
+             "The others are in " + str(UPLOADS) + ": paste a path into SOURCE.")
+    return saved[0]
 
 
 def run(source, output_format="auto", show=3, out_dir=None):

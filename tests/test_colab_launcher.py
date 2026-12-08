@@ -199,3 +199,49 @@ def test_new_tab_link_only_when_asked(monkeypatch):
 def test_notebook_opens_the_dashboard_with_its_height_slider():
     dash = next(c for c in _code_cells() if "osc.start(" in c)
     assert "osc.start(height=HEIGHT)" in dash and '#@param {type:"slider"' in dash
+
+
+def _fake_files(monkeypatch, tmp_path, names):
+    import sys, types
+    files = types.ModuleType("google.colab.files")
+
+    def upload(target_dir=""):
+        # As colabtools does: Colab writes each file into target_dir itself.
+        out = {}
+        for n in names:
+            path = os.path.join(target_dir, n)
+            os.makedirs(target_dir, exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(b"video")
+            out[path] = b"video"
+        return out
+    files.upload = upload
+    colab = types.ModuleType("google.colab")
+    colab.files = files
+    monkeypatch.setitem(sys.modules, "google.colab", colab)
+    monkeypatch.setitem(sys.modules, "google.colab.files", files)
+    monkeypatch.setattr(launcher, "UPLOADS", tmp_path / "uploads")
+
+
+def test_upload_returns_the_file_colab_saved_without_a_second_copy(monkeypatch, tmp_path):
+    _fake_files(monkeypatch, tmp_path, ["talk.mp4"])
+    path = launcher.upload()
+    assert path == str((tmp_path / "uploads" / "talk.mp4").resolve())
+    assert sorted(p.name for p in (tmp_path / "uploads").iterdir()) == ["talk.mp4"]
+
+
+def test_upload_with_nothing_picked_is_none(monkeypatch, tmp_path):
+    # Cancelling the picker used to hand run() an empty list.
+    _fake_files(monkeypatch, tmp_path, [])
+    assert launcher.upload() is None
+
+
+def test_upload_of_several_files_clips_the_first(monkeypatch, tmp_path):
+    _fake_files(monkeypatch, tmp_path, ["a.mp4", "b.mp4"])
+    assert launcher.upload().endswith("a.mp4")
+
+
+def test_clip_cell_explains_the_upload_button():
+    clip_cell = next(c for c in _code_cells() if "osc.run(" in c)
+    assert "UPLOAD = False" in clip_cell and "Choose Files" in clip_cell
+    assert "UPLOAD_INSTEAD" not in clip_cell

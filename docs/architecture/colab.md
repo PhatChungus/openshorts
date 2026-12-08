@@ -62,6 +62,14 @@ launcher, never in the Cloud edition) so it makes clips without an Upload-Post
 key. Posting to socials still needs one. A Docker self-host can set the same
 variable.
 
+The other Colab Secrets work the same way: `serverKeys` says yes/no for
+`UPLOAD_POST_API_KEY`, `ELEVENLABS_API_KEY` and `FAL_KEY`, the dashboard
+treats each feature as configured with either a typed key or the server's, and
+the API falls back to the server's key when a request sends none
+(`app.self_host_key`, `resolve_upload_post`). A key typed in Settings wins.
+Never in the Cloud edition, and never passed to job processes
+(`CHILD_ENV_DENYLIST`).
+
 ## Known limits
 
 * YouTube often bot-checks Google datacenter IPs: a `YOUTUBE_COOKIES` secret

@@ -110,9 +110,18 @@ CHILD_ENV_DENYLIST = frozenset({
     "MANAGED_UPLOAD_POST_API_KEY", "MANAGED_GEMINI_API_KEY", "UPLOAD_POST_API_KEY",
     "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
     "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
-    "OPENPANEL_CLIENT_SECRET", "ELEVENLABS_API_KEY",
+    "OPENPANEL_CLIENT_SECRET", "ELEVENLABS_API_KEY", "FAL_KEY",
     "REMOTE_WORKER_TOKEN",
 })
+
+
+def self_host_key(name):
+    """A key the self-host operator set in the server's env (a .env, Colab
+    Secrets), for a request that brings none; "" in the Cloud edition, where
+    keys come from the managed account and never from this fallback."""
+    if BILLING_ENABLED:
+        return ""
+    return (os.environ.get(name) or "").strip()
 
 
 def child_env(base=None):
@@ -6090,6 +6099,14 @@ async def get_config(response: Response):
         # socials still asks for one.
         "uploadPostOptional": False if BILLING_ENABLED else (
             os.environ.get("UPLOAD_POST_OPTIONAL", "").strip().lower() in ("1", "true", "yes")),
+        # Self-host only: which other keys the server holds (yes/no, never the
+        # key), so the dashboard unlocks posting, dubbing and AI shorts
+        # without asking for them again. The API falls back to them.
+        "serverKeys": {
+            "uploadPost": bool(self_host_key("UPLOAD_POST_API_KEY")),
+            "elevenLabs": bool(self_host_key("ELEVENLABS_API_KEY")),
+            "fal": bool(self_host_key("FAL_KEY")),
+        },
     }
 
 async def _probe_youtube_quality(url: str) -> dict:
@@ -9579,6 +9596,7 @@ async def translate_clip(
     x_elevenlabs_key: Optional[str] = Header(None, alias="X-ElevenLabs-Key")
 ):
     """Translate a video clip to a different language using ElevenLabs dubbing."""
+    x_elevenlabs_key = x_elevenlabs_key or self_host_key("ELEVENLABS_API_KEY")
     if not x_elevenlabs_key:
         raise HTTPException(status_code=400, detail="Missing X-ElevenLabs-Key header")
 
@@ -11294,7 +11312,7 @@ async def saasshorts_actor_options(
 ):
     """Generate multiple actor image options for the user to choose from."""
     await require_managed_entitlement(request)
-    fal_key = x_fal_key
+    fal_key = x_fal_key or self_host_key("FAL_KEY")
     if not fal_key:
         raise HTTPException(status_code=400, detail="Missing fal.ai API Key")
 
@@ -11720,8 +11738,8 @@ async def saasshorts_generate(
 ):
     """Generate a SaaS UGC video from a script. Returns a job_id for polling."""
     await require_managed_entitlement(request)
-    fal_key = x_fal_key
-    elevenlabs_key = x_elevenlabs_key
+    fal_key = x_fal_key or self_host_key("FAL_KEY")
+    elevenlabs_key = x_elevenlabs_key or self_host_key("ELEVENLABS_API_KEY")
 
     if not fal_key:
         raise HTTPException(status_code=400, detail="Missing fal.ai API Key (X-Fal-Key header)")
@@ -11927,6 +11945,7 @@ async def saasshorts_voices(
     x_elevenlabs_key: Optional[str] = Header(None, alias="X-ElevenLabs-Key"),
 ):
     """List available ElevenLabs voices."""
+    x_elevenlabs_key = x_elevenlabs_key or self_host_key("ELEVENLABS_API_KEY")
     if x_elevenlabs_key:
         try:
             loop = asyncio.get_event_loop()
