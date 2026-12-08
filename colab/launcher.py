@@ -8,7 +8,7 @@ calls it cell by cell::
     from colab import launcher as osc
     osc.setup()                    # once per session (~5-10 min the first time)
     osc.configure()                # keys from Colab Secrets (or a prompt)
-    osc.start()                    # the full dashboard, opened through Colab
+    osc.start()                    # the full dashboard, inside the notebook
     osc.run("https://youtu.be/…")  # or: clips straight into the notebook
     osc.save_to_drive()            # keep the results when the VM goes away
 
@@ -416,10 +416,15 @@ def _running_pid():
         return None
 
 
-def start(wait=180):
+def start(wait=180, view="notebook", height=900):
     """Start the API (it serves the dashboard too) in the background and show
-    the link. Jobs keep running while the Colab session lives. Run it again to
-    get the link again: a running API is reused, not started twice."""
+    the dashboard. Jobs keep running while the Colab session lives. Run it
+    again to show it again: a running API is reused, not started twice.
+
+    ``view="notebook"`` (default) shows it inside the cell's output, through
+    Colab's supported ``serve_kernel_port_as_iframe``. ``view="tab"`` prints a
+    new-tab link instead, which Colab itself deprecates: browsers' storage
+    partitioning breaks proxied tabs (Chrome above all). ``view=None``: no UI."""
     global _server
     if not _running_pid():
         if not _venv_python().exists():
@@ -441,13 +446,19 @@ def start(wait=180):
     elif not _ready(timeout=10):
         raise RuntimeError(f"The API is running but not answering:\n{logs(40, show=False)}")
     _say(f"✅ API up on port {PORT} (log: {LOG})")
-    if in_colab():
+    if not in_colab():
+        return f"http://127.0.0.1:{PORT}/#app"
+    if view == "notebook":
+        from google.colab import output
+        output.serve_kernel_port_as_iframe(PORT, path="/#app", height=str(int(height)))
+        return None
+    if view == "tab":
         from IPython.display import HTML, display
         url = proxy_url() + "#app"
-        display(HTML(f'<a href="{url}" target="_blank" style="font-size:1.2em">▶ Open OpenShorts</a>'
-                     ' &nbsp;(opens in a new tab; only you can open this link)'))
+        display(HTML(f'<a href="{url}" target="_blank" style="font-size:1.2em">▶ Open OpenShorts in a new tab</a>'
+                     ' &nbsp;(only you can open it; if it shows an error, use view="notebook")'))
         return url
-    return f"http://127.0.0.1:{PORT}/#app"
+    return None
 
 
 def logs(lines=60, show=True):

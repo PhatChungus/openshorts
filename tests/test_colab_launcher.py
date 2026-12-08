@@ -163,3 +163,38 @@ def test_a_server_from_before_a_restart_is_found(monkeypatch, tmp_path):
         proc.kill()
     launcher.PID.write_text("999999999")          # stale pid file
     assert launcher._running_pid() is None
+
+
+def _fake_colab(monkeypatch):
+    import sys, types
+    calls = []
+    output = types.ModuleType("google.colab.output")
+    output.serve_kernel_port_as_iframe = lambda port, path="/", width="100%", height="400", cache_in_notebook=False: \
+        calls.append(("iframe", port, path, height))
+    output.eval_js = lambda js: calls.append(("eval_js", js)) or "https://proxied.example"
+    colab = types.ModuleType("google.colab")
+    colab.output = output
+    monkeypatch.setitem(sys.modules, "google.colab", colab)
+    monkeypatch.setitem(sys.modules, "google.colab.output", output)
+    monkeypatch.setattr(launcher, "_running_pid", lambda: 1234)
+    monkeypatch.setattr(launcher, "_ready", lambda timeout=2: True)
+    return calls
+
+
+def test_dashboard_shows_inside_the_notebook_by_default(monkeypatch):
+    # Colab deprecates proxied new tabs (storage partitioning breaks them):
+    # the supported way is its iframe helper, at the app's own route.
+    calls = _fake_colab(monkeypatch)
+    assert launcher.start(height=1100) is None
+    assert calls == [("iframe", launcher.PORT, "/#app", "1100")]
+
+
+def test_new_tab_link_only_when_asked(monkeypatch):
+    calls = _fake_colab(monkeypatch)
+    assert launcher.start(view="tab") == "https://proxied.example/#app"
+    assert calls[0][0] == "eval_js" and not [c for c in calls if c[0] == "iframe"]
+
+
+def test_notebook_opens_the_dashboard_with_its_height_slider():
+    dash = next(c for c in _code_cells() if "osc.start(" in c)
+    assert "osc.start(height=HEIGHT)" in dash and '#@param {type:"slider"' in dash
