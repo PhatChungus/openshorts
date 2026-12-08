@@ -599,6 +599,9 @@ def run(source, output_format="auto", show=3, out_dir=None):
     if not _venv_python().exists():
         raise RuntimeError("Run the install cell (osc.setup()) first.")
     _load_colab_secrets()
+    if not _settings.get("GEMINI_API_KEY") and in_colab():
+        from getpass import getpass
+        _settings["GEMINI_API_KEY"] = getpass("Gemini API key (aistudio.google.com/app/apikey): ").strip()
     if not _settings.get("GEMINI_API_KEY"):
         raise RuntimeError("No Gemini key: add GEMINI_API_KEY in Colab Secrets or call osc.configure().")
     is_link = str(source).startswith(("http://", "https://"))

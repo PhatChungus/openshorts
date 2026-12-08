@@ -120,6 +120,22 @@ def test_load_colab_secrets_populates_unset_keys_silently(monkeypatch):
     assert launcher._settings["YOUTUBE_COOKIES"] == "cookies"
 
 
+def test_run_prompts_for_gemini_key_in_colab_when_missing(monkeypatch, tmp_path):
+    fake_py = tmp_path / "python"
+    fake_py.write_text("")
+    monkeypatch.setattr(launcher, "_venv_python", lambda: fake_py)
+    monkeypatch.setattr(launcher, "_settings", {})
+    monkeypatch.setattr(launcher, "_secret", lambda name: None)
+    monkeypatch.setattr(launcher, "in_colab", lambda: True)
+    import getpass
+    monkeypatch.setattr(getpass, "getpass", lambda prompt="": " AIzaTestKey ")
+    try:
+        launcher.run(str(tmp_path / "missing.mp4"))
+    except FileNotFoundError:
+        pass
+    assert launcher._settings["GEMINI_API_KEY"] == "AIzaTestKey"
+
+
 def test_clip_results_in_order_with_titles(tmp_path):
     (tmp_path / "Talk_metadata.json").write_text(json.dumps({"shorts": [
         {"video_title_for_youtube_short": f"Title {i}"} for i in range(1, 12)]}))
