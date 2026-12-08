@@ -4,6 +4,8 @@ the proxy, Drive) are exercised on Colab itself."""
 import json
 import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 from colab import launcher
@@ -245,3 +247,55 @@ def test_clip_cell_explains_the_upload_button():
     clip_cell = next(c for c in _code_cells() if "osc.run(" in c)
     assert "UPLOAD = False" in clip_cell and "Choose Files" in clip_cell
     assert "UPLOAD_INSTEAD" not in clip_cell
+
+
+def test_package_dirs_keeps_only_existing_package_folders_in_order(tmp_path):
+    a = tmp_path / "k" / "site-packages"; b = tmp_path / "usr" / "dist-packages"
+    a.mkdir(parents=True); b.mkdir(parents=True)
+    path = ["", str(tmp_path), str(b), str(a), str(b) + "/", str(tmp_path / "gone" / "site-packages")]
+    assert launcher.package_dirs(path) == [str(b), str(a)]
+
+
+def test_kernel_link_runs_each_folders_own_pth(tmp_path):
+    # A bare path line would skip the kernel folders' own .pth files; the
+    # link goes through site.addsitedir, which runs them.
+    kdir = tmp_path / "site-packages"; kdir.mkdir()
+    (kdir / "flag.pth").write_text("import os; os.environ['OPENSHORTS_PTH_RAN'] = '1'\n")
+    venv_site = tmp_path / "venv-site"; venv_site.mkdir()
+    (venv_site / "_openshorts_kernel.pth").write_text(launcher.kernel_link([str(kdir)]))
+    out = subprocess.run([sys.executable, "-c", (
+        "import os, site, sys; site.addsitedir(sys.argv[1]); "
+        "print(sys.argv[2] in sys.path, os.environ.get('OPENSHORTS_PTH_RAN'))"),
+        str(venv_site), str(kdir)], capture_output=True, text=True, check=True)
+    assert out.stdout.split() == ["True", "1"]
+
+
+def test_half_built_venv_is_rebuilt_and_the_package_marker_dropped(monkeypatch, tmp_path):
+    # Colab's Python has no ensurepip: an earlier `venv` died after writing
+    # bin/python, and the next run trusted it ("No module named pip").
+    home = tmp_path / "home"; venv = home / "venv"
+    (venv / "bin").mkdir(parents=True); (venv / "bin" / "python").write_text("")
+    (venv / "stale").write_text("")
+    (home / ".requirements-installed").write_text("old")
+    site_dir = tmp_path / "venv-site"; site_dir.mkdir()
+    ran = []
+
+    def fake_run(cmd, **kw):
+        ran.append([str(c) for c in cmd])
+        if "venv" in ran[-1]:
+            (venv / "bin").mkdir(parents=True, exist_ok=True)
+            (venv / "bin" / "python").write_text("")
+        return str(site_dir) + "\n"
+    monkeypatch.setattr(launcher, "HOME", home)
+    monkeypatch.setattr(launcher, "VENV", venv)
+    monkeypatch.setattr(launcher, "VENV_OK", venv / ".openshorts-venv-ok")
+    monkeypatch.setattr(launcher, "_run", fake_run)
+    launcher._make_venv()
+    assert not (venv / "stale").exists() and not (home / ".requirements-installed").exists()
+    assert ran[0][1:] == ["-m", "venv", "--without-pip", str(venv)]
+    assert ran[-1][-3:] == ["-m", "pip", "--version"]
+    assert (site_dir / "_openshorts_kernel.pth").read_text().startswith("import site; ")
+    assert (venv / ".openshorts-venv-ok").exists()
+    ran.clear()
+    launcher._make_venv()  # finished: left alone
+    assert ran == []
