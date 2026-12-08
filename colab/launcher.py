@@ -127,6 +127,8 @@ def server_env(base, settings, *, repo=REPO, venv=VENV, cache=CACHE, port=PORT,
         "YOLO_MODEL_PATH": str(cache / "yolov8n.pt"),
         "HF_HOME": str(cache / "huggingface"),
         "VIRTUAL_ENV": str(venv),
+        # Clips need only Gemini here; the Upload-Post key is for posting.
+        "UPLOAD_POST_OPTIONAL": "1",
     })
     if bgutil_script:
         env["BGUTIL_SCRIPT_PATH"] = str(bgutil_script)

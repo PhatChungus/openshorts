@@ -73,6 +73,7 @@ def test_server_env(tmp_path):
     assert env["LD_LIBRARY_PATH"] == os.pathsep.join(["/n/cublas/lib", "/usr/lib/x"])
     assert env["DASHBOARD_DIR"] == str(tmp_path / "repo" / "dashboard" / "dist")
     assert env["BILLING_ENABLED"] == "0" and env["PORT"] == "9000"
+    assert env["UPLOAD_POST_OPTIONAL"] == "1"  # clips without an Upload-Post key
     assert env["GEMINI_API_KEY"] == "key"
     assert "YOUTUBE_COOKIES" not in env and "_gpu" not in env
     assert env["BGUTIL_SCRIPT_PATH"] == str(tmp_path / "gen.js")
