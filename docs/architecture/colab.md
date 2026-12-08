@@ -20,12 +20,20 @@ is a second way to run the same code, not a fork of it.
 `launcher.colab_requirements` reads `requirements-gpu.lock` and drops what
 Colab ships (torch, torchvision, triton, `nvidia-*`, `cuda-*`) and jax (only
 mediapipe 0.10.14 wanted it); `OVERRIDES` swaps mediapipe for 0.10.35 and `av`
-for 18.1.1 (18.1.0 is yanked); Deno is added. They go into a venv created with
-`--system-site-packages` under `/content/openshorts-runtime`: it sees Colab's
-torch but shadows everything else with the lock's pins, so the notebook kernel
-is never changed. GPU runtimes write `onnxruntime-gpu` last (one import package,
+for 18.1.1 (18.1.0 is yanked); Deno is added. They go into a venv under
+`/content/openshorts-runtime` that sees exactly what the notebook kernel sees
+and shadows it with the lock's pins, so the kernel is never changed. Colab's
+Python 3.13 (deadsnakes) has no `ensurepip` (`python3.13-venv` is not
+installed), and its kernel loads packages from folders a
+`--system-site-packages` venv does not inherit: that venv had neither pip nor
+torch. So the venv is made `--without-pip`, and `_openshorts_kernel.pth` adds
+the kernel's own package folders after the venv's (`site.addsitedir`, so their
+`.pth` files run). Colab's torch, CUDA wheels and pip come from there, and pip
+puts a different pinned version into the venv without touching the kernel's.
+The venv counts as built only once `.openshorts-venv-ok` is written; one a
+failed run left behind is rebuilt. GPU runtimes write `onnxruntime-gpu` last (one import package,
 two distributions, as in the Dockerfile), and the server's `LD_LIBRARY_PATH`
-gets every `site-packages/nvidia/*/lib` (CTranslate2 and onnxruntime load
+gets every `nvidia/*/lib` in any of those folders (CTranslate2 and onnxruntime load
 cuBLAS/cuDNN by name). `YTDLP_FLOOR` and `BGUTIL_TAG` are checked against the
 Dockerfile and the lock by `tests/test_colab_launcher.py`.
 

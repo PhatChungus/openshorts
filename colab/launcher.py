@@ -31,6 +31,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 HOME = Path(os.environ.get("OPENSHORTS_COLAB_HOME", "/content/openshorts-runtime"))
 VENV = HOME / "venv"
+VENV_OK = VENV / ".openshorts-venv-ok"  # written last: a venv without it is unfinished
 CACHE = HOME / "cache"
 RUNS = Path(os.environ.get("OPENSHORTS_COLAB_RUNS", "/content/openshorts-clips"))
 UPLOADS = Path("/content/uploads")
@@ -93,6 +94,24 @@ def colab_requirements(lock_text, gpu):
             continue
         out.append(f"{name}=={OVERRIDES.get(key, version)}")
     return out + list(EXTRAS)
+
+
+def package_dirs(path):
+    """The site-packages / dist-packages folders on a ``sys.path``, in order."""
+    out = []
+    for p in path:
+        p = os.path.normpath(p) if p else p
+        if p and os.path.basename(p) in ("site-packages", "dist-packages") \
+                and os.path.isdir(p) and p not in out:
+            out.append(p)
+    return out
+
+
+def kernel_link(dirs):
+    """The .pth line that lets the venv load the notebook kernel's packages
+    after its own. ``site.addsitedir`` also runs those folders' own .pth files
+    (namespace packages, CUDA paths), which a bare path line would not."""
+    return "import site; " + "; ".join(f"site.addsitedir({d!r})" for d in dirs) + "\n"
 
 
 def nvidia_library_dirs(site_dirs):
@@ -215,8 +234,10 @@ def _venv_python():
 
 
 def _site_dirs(python):
-    out = _run([python, "-c", "import json, site; print(json.dumps(site.getsitepackages()))"])
-    return json.loads(out.strip().splitlines()[-1])
+    """Every package folder ``python`` loads from: the venv's own and the
+    kernel's it links to (where Colab's torch and CUDA wheels live)."""
+    out = _run([python, "-c", "import json, sys; print(json.dumps(sys.path))"])
+    return package_dirs(json.loads(out.strip().splitlines()[-1]))
 
 
 def _node_bin():
@@ -256,11 +277,35 @@ def _apt():
     _run(["fc-cache", "-f"])
 
 
+def _make_venv():
+    """The venv the server runs in, built once. Colab's Python has no
+    ensurepip (python3.13-venv is not installed) and its kernel loads packages
+    from folders a plain --system-site-packages venv does not see, so: a venv
+    without pip, linked to exactly the kernel's package folders (torch, the
+    CUDA wheels and pip come from there; the pinned packages shadow the rest).
+    One a failed run left half-built is rebuilt, never trusted."""
+    if VENV_OK.exists() and _venv_python().exists():
+        return
+    if VENV.exists():
+        _say("   venv: rebuilding one an earlier run left unfinished")
+        shutil.rmtree(VENV)
+    (HOME / ".requirements-installed").unlink(missing_ok=True)
+    _say(f"   venv: {VENV} (sees Colab's torch, shadows the rest)")
+    HOME.mkdir(parents=True, exist_ok=True)
+    _run([sys.executable, "-m", "venv", "--without-pip", VENV])
+    own = _run([_venv_python(), "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"])
+    kernel = [d for d in package_dirs(sys.path) if not d.startswith(str(VENV))]
+    (Path(own.strip().splitlines()[-1]) / "_openshorts_kernel.pth").write_text(kernel_link(kernel))
+    try:
+        _run([_venv_python(), "-m", "pip", "--version"])
+    except RuntimeError as e:
+        raise RuntimeError("This Python has no pip the venv can use: "
+                           f"{sys.executable} -m pip must work.\n{e}") from None
+    VENV_OK.write_text(sys.executable + "\n")
+
+
 def _python_packages(gpu):
-    if not _venv_python().exists():
-        _say(f"   venv: {VENV} (sees Colab's torch, shadows the rest)")
-        HOME.mkdir(parents=True, exist_ok=True)
-        _run([sys.executable, "-m", "venv", "--system-site-packages", VENV])
+    _make_venv()
     pip = [_venv_python(), "-m", "pip", "install", "-q", "--disable-pip-version-check"]
     reqs = colab_requirements((REPO / "requirements-gpu.lock").read_text(), gpu)
     marker = HOME / ".requirements-installed"
