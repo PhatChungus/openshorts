@@ -11,7 +11,7 @@ import Modal from './ui/Modal';
 import SegmentedControl from './ui/SegmentedControl';
 import WatermarkModal, { watermarkNoticeDismissed } from './WatermarkModal';
 import TikTokDraftNotice from './TikTokDraftNotice';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth, useServerKeys } from '../contexts/AuthContext';
 import { renderInBrowser } from '../lib/renderInBrowser';
 
 const QUIET_BTN = 'group flex flex-col items-center justify-center gap-1 py-2.5 sm:py-2 px-1 rounded-input border border-rule hover:bg-paper3 text-[11px] lowercase text-ink2 whitespace-nowrap transition-colors disabled:opacity-45 disabled:cursor-not-allowed';
@@ -80,6 +80,7 @@ export default function ResultCard({ clip, index, jobId, durable, uploadPostKey,
     const [showSubtitleModal, setShowSubtitleModal] = useState(false);
     const [showWatermarkModal, setShowWatermarkModal] = useState(false);
     const { plan } = useAuth();
+    const serverKeys = useServerKeys();
     const videoRef = React.useRef(null);
     // Pristine base clip (no burned subtitles/hook), stable regardless of how
     // clip.video_url mutates after server edits. Used as the compositing base
@@ -694,7 +695,7 @@ export default function ResultCard({ clip, index, jobId, durable, uploadPostKey,
             const apiKey = elevenLabsKey;
             console.log('[Translate] API Key available:', !!apiKey);
 
-            if (!apiKey) {
+            if (!apiKey && !serverKeys.elevenLabs) {
                 throw new Error("ElevenLabs API Key is missing. Please set it in Settings.");
             }
 
@@ -751,7 +752,7 @@ export default function ResultCard({ clip, index, jobId, durable, uploadPostKey,
     };
 
     // Managed (cloud plan/trial) users post with the server-side key — no BYOK needed
-    const canPost = isManaged || (uploadPostKey && uploadUserId);
+    const canPost = isManaged || ((uploadPostKey || serverKeys.uploadPost) && uploadUserId);
 
     const handlePost = async () => {
         if (!canPost) {
@@ -1354,7 +1355,7 @@ export default function ResultCard({ clip, index, jobId, durable, uploadPostKey,
                 onTranslate={handleTranslate}
                 isProcessing={isTranslating}
                 videoUrl={currentVideoUrl}
-                hasApiKey={!!elevenLabsKey}
+                hasApiKey={!!elevenLabsKey || serverKeys.elevenLabs}
             />
 
             {showWatermarkModal && (

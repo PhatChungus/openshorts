@@ -288,7 +288,7 @@ const pollJob = async (jobId) => {
 
 function App() {
   // Cloud auth/billing session (inert when billing is disabled).
-  const { billingEnabled, isManaged, isSignedIn, me, plan, refreshMe, jobRetentionSeconds, localLlm, serverGeminiKey, uploadPostOptional, loading: authLoading } = useAuth();
+  const { billingEnabled, isManaged, isSignedIn, me, plan, refreshMe, jobRetentionSeconds, localLlm, serverGeminiKey, uploadPostOptional, serverKeys, loading: authLoading } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
   const [showTopUp, setShowTopUp] = useState(false);
   // Free plan: "want the watermark off?" once per job, when the clips land.
@@ -854,11 +854,11 @@ function App() {
   }, [falKey]);
 
   useEffect(() => {
-    if ((uploadPostKey || isManaged) && userProfiles.length === 0) {
+    if ((uploadPostKey || isManaged || serverKeys.uploadPost) && userProfiles.length === 0) {
       fetchUserProfiles({ silent: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploadPostKey, isManaged]);
+  }, [uploadPostKey, isManaged, serverKeys.uploadPost]);
 
   // For managed users, fetch the durable R2 URLs of the current job's clips. The
   // preview player prefers them (free egress, edge-served, and not competing with
@@ -993,9 +993,10 @@ function App() {
 
 
   // silent: background auto-fetch — never alert(), just log. Managed users need
-  // no local key (the server resolves its own); BYOK sends the header.
+  // no local key (the server resolves its own); BYOK sends the header, and a
+  // self-host server with its own UPLOAD_POST_API_KEY uses that when none comes.
   const fetchUserProfiles = async ({ silent = false } = {}) => {
-    if (!uploadPostKey && !isManaged) return;
+    if (!uploadPostKey && !isManaged && !serverKeys.uploadPost) return;
     try {
       const res = await apiFetch('/api/social/user', {
         headers: uploadPostKey ? { 'X-Upload-Post-Key': uploadPostKey } : {}
@@ -1025,7 +1026,7 @@ function App() {
   // it when the request carries none. A server that sets UPLOAD_POST_OPTIONAL
   // (Colab) makes clips without an Upload-Post key; posting still needs one.
   const geminiOk = !!apiKey || !!localLlm || serverGeminiKey;
-  const uploadPostOk = !!uploadPostKey || uploadPostOptional;
+  const uploadPostOk = !!uploadPostKey || uploadPostOptional || serverKeys.uploadPost;
   const keysMissing = !billingEnabled && (!geminiOk || !uploadPostOk);
   const needsPlan = billingEnabled && !isManaged;   // hosted, signed-out or no active plan/trial
 
@@ -1909,14 +1910,14 @@ function App() {
                     </div>
                     <h2 className="text-base font-medium text-ink lowercase">Social Integration</h2>
                   </div>
-                  <span className="badge-warn">Required</span>
+                  <span className="badge-warn">{uploadPostOptional ? 'For posting' : 'Required'}</span>
                 </div>
                 <p className="text-xs text-muted mb-6 leading-relaxed">
                   Required to publish your clips to TikTok, Instagram Reels, and YouTube Shorts via <strong>Upload-Post</strong>.
                   Includes a <strong>free tier</strong> (no credit card required).
                 </p>
                 <div className="space-y-4">
-                  <label className="block text-sm text-muted">Upload-Post API Key</label>
+                  <label className="block text-sm text-muted">Upload-Post API Key{!uploadPostKey && serverKeys.uploadPost && <span className="text-ok"> — set on the server</span>}</label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="password"
@@ -1971,7 +1972,7 @@ function App() {
                   languages using <strong>ElevenLabs</strong> AI dubbing (billed by ElevenLabs). Not covered by your plan.
                 </p>
                 <div className="space-y-4">
-                  <label className="block text-sm text-muted">ElevenLabs API Key</label>
+                  <label className="block text-sm text-muted">ElevenLabs API Key{!elevenLabsKey && serverKeys.elevenLabs && <span className="text-ok"> — set on the server</span>}</label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="password"
@@ -2029,7 +2030,7 @@ function App() {
                   providers, ~$0.65-2 per video). Your plan still covers the AI script &amp; orchestration.
                 </p>
                 <div className="space-y-4">
-                  <label className="block text-sm text-muted">fal.ai API Key</label>
+                  <label className="block text-sm text-muted">fal.ai API Key{!falKey && serverKeys.fal && <span className="text-ok"> — set on the server</span>}</label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="password"
@@ -2744,13 +2745,13 @@ function App() {
           </p>
 
           {/* Gemini block */}
-          <div className={`rounded-input p-4 space-y-2 border ${!apiKey ? 'border-rule2' : 'border-rule opacity-70'}`}>
+          <div className={`rounded-input p-4 space-y-2 border ${!(apiKey || serverGeminiKey) ? 'border-rule2' : 'border-rule opacity-70'}`}>
             <p className="text-xs font-medium text-ink flex items-center gap-2">
-              {apiKey ? <Check size={12} className="text-ok" /> : <AlertTriangle size={12} className="text-warn" />}
+              {(apiKey || serverGeminiKey) ? <Check size={12} className="text-ok" /> : <AlertTriangle size={12} className="text-warn" />}
               Gemini API Key {apiKey && <span className="text-ok">— set</span>}
               {!apiKey && serverGeminiKey && <span className="text-ok">— set on the server</span>}
             </p>
-            {!apiKey && (
+            {!apiKey && !serverGeminiKey && (
               <>
                 <ol className="text-xs text-muted space-y-1 list-decimal list-inside">
                   <li>Go to <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="text-brass underline">aistudio.google.com/app/apikey</a></li>
@@ -2773,12 +2774,13 @@ function App() {
           </div>
 
           {/* Upload-Post block */}
-          <div className={`rounded-input p-4 space-y-2 border ${!uploadPostKey ? 'border-rule2' : 'border-rule opacity-70'}`}>
+          <div className={`rounded-input p-4 space-y-2 border ${!(uploadPostKey || serverKeys.uploadPost) ? 'border-rule2' : 'border-rule opacity-70'}`}>
             <p className="text-xs font-medium text-ink flex items-center gap-2">
-              {uploadPostKey ? <Check size={12} className="text-ok" /> : <AlertTriangle size={12} className="text-warn" />}
+              {(uploadPostKey || serverKeys.uploadPost) ? <Check size={12} className="text-ok" /> : <AlertTriangle size={12} className="text-warn" />}
               Upload-Post API Key {uploadPostKey && <span className="text-ok">— set</span>}
+              {!uploadPostKey && serverKeys.uploadPost && <span className="text-ok">— set on the server</span>}
             </p>
-            {!uploadPostKey && (
+            {!uploadPostKey && !serverKeys.uploadPost && (
               <>
                 <p className="text-xs text-muted">
                   Required to publish your clips to TikTok, Instagram Reels, and YouTube Shorts. Free tier available, no credit card needed.
