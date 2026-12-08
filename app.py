@@ -6085,6 +6085,11 @@ async def get_config(response: Response):
         # Secrets), so the dashboard need not ask for one. Never the key itself.
         "serverGeminiKey": False if BILLING_ENABLED else bool(
             (os.environ.get("GEMINI_API_KEY") or "").strip()),
+        # Self-host only: UPLOAD_POST_OPTIONAL=1 (the Colab launcher sets it)
+        # lets the dashboard make clips without an Upload-Post key; posting to
+        # socials still asks for one.
+        "uploadPostOptional": False if BILLING_ENABLED else (
+            os.environ.get("UPLOAD_POST_OPTIONAL", "").strip().lower() in ("1", "true", "yes")),
     }
 
 async def _probe_youtube_quality(url: str) -> dict:

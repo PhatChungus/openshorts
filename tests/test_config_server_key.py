@@ -22,3 +22,10 @@ def test_no_or_blank_server_key(monkeypatch):
     assert _config()["serverGeminiKey"] is False
     monkeypatch.setenv("GEMINI_API_KEY", "   ")
     assert _config()["serverGeminiKey"] is False
+
+
+def test_upload_post_optional_only_when_the_server_says_so(monkeypatch):
+    monkeypatch.delenv("UPLOAD_POST_OPTIONAL", raising=False)
+    assert _config()["uploadPostOptional"] is False
+    monkeypatch.setenv("UPLOAD_POST_OPTIONAL", "1")
+    assert _config()["uploadPostOptional"] is True

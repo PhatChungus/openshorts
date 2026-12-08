@@ -46,12 +46,21 @@ where missing).
 
 ### The dashboard on one port
 
-Colab exposes a VM port as one `https://…` URL (`google.colab.kernel.proxyPort`),
-reachable only by the signed-in user. With `DASHBOARD_DIR` set the API mounts
-the built dashboard at `/` after every route (never in the Cloud edition), so
-the app and `/api` share that origin. `/api/config` reports `serverGeminiKey`
-(a yes/no, never the key) so the dashboard does not ask again for a key the
-server already has from Colab Secrets.
+With `DASHBOARD_DIR` set the API mounts the built dashboard at `/` after every
+route (never in the Cloud edition), so the app and `/api` share one origin and
+one port. `osc.start()` shows it inside the cell's output with
+`google.colab.output.serve_kernel_port_as_iframe` (height from the notebook's
+slider). Colab's new-tab proxy (`serve_kernel_port_as_window` / `proxyPort`)
+is deprecated, because browser storage partitioning breaks it, so the tab link
+is only `osc.start(view="tab")`. Inside the iframe the dashboard's
+localStorage is partitioned but works, and the server sets no `X-Frame-Options`.
+
+`/api/config` reports `serverGeminiKey` (a yes/no, never the key) so the
+dashboard does not ask again for a key the server already has from Colab
+Secrets, and `uploadPostOptional` (`UPLOAD_POST_OPTIONAL=1`, set by the
+launcher, never in the Cloud edition) so it makes clips without an Upload-Post
+key. Posting to socials still needs one. A Docker self-host can set the same
+variable.
 
 ## Known limits
 

@@ -288,7 +288,7 @@ const pollJob = async (jobId) => {
 
 function App() {
   // Cloud auth/billing session (inert when billing is disabled).
-  const { billingEnabled, isManaged, isSignedIn, me, plan, refreshMe, jobRetentionSeconds, localLlm, serverGeminiKey, loading: authLoading } = useAuth();
+  const { billingEnabled, isManaged, isSignedIn, me, plan, refreshMe, jobRetentionSeconds, localLlm, serverGeminiKey, uploadPostOptional, loading: authLoading } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
   const [showTopUp, setShowTopUp] = useState(false);
   // Free plan: "want the watermark off?" once per job, when the clips land.
@@ -1022,9 +1022,11 @@ function App() {
   // A self-hosted server running the moment picker on a local LLM
   // (LLM_BASE_URL) does not need a Gemini key for the core pipeline, nor does
   // one whose own GEMINI_API_KEY is set (a .env, Colab Secrets): the API uses
-  // it when the request carries none.
+  // it when the request carries none. A server that sets UPLOAD_POST_OPTIONAL
+  // (Colab) makes clips without an Upload-Post key; posting still needs one.
   const geminiOk = !!apiKey || !!localLlm || serverGeminiKey;
-  const keysMissing = !billingEnabled && (!geminiOk || !uploadPostKey);
+  const uploadPostOk = !!uploadPostKey || uploadPostOptional;
+  const keysMissing = !billingEnabled && (!geminiOk || !uploadPostOk);
   const needsPlan = billingEnabled && !isManaged;   // hosted, signed-out or no active plan/trial
 
   // Fresh sign-up: Clip Generator tutorial (AuthContext set os_show_clip_tutorial
@@ -1748,7 +1750,7 @@ function App() {
               >
                 <AlertTriangle size={12} />
                 <span className="hidden md:inline">
-                  {!geminiOk && !uploadPostKey
+                  {!geminiOk && !uploadPostOk
                     ? 'Gemini & Upload-Post keys missing'
                     : !geminiOk
                       ? 'Gemini API Key Missing'
@@ -1771,7 +1773,7 @@ function App() {
               <div className="min-w-0">
                 <span className="font-medium text-ink">Required API keys missing.</span>{' '}
                 <span className="text-muted">
-                  {!geminiOk && !uploadPostKey
+                  {!geminiOk && !uploadPostOk
                     ? 'Set your Gemini and Upload-Post API keys to use OpenShorts.'
                     : !geminiOk
                       ? 'Set your Gemini API key to use OpenShorts.'
@@ -2712,7 +2714,7 @@ function App() {
         isOpen={showKeyModal}
         onClose={() => setShowKeyModal(false)}
         eyebrow="SETUP"
-        title={!geminiOk && !uploadPostKey
+        title={!geminiOk && !uploadPostOk
           ? 'Required API Keys Missing'
           : !geminiOk
             ? 'Gemini API Key Required'
@@ -2736,7 +2738,9 @@ function App() {
       >
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            OpenShorts needs both a <strong className="text-ink2">Gemini</strong> API key and an <strong className="text-ink2">Upload-Post</strong> API key. Both have free tiers.
+            {uploadPostOptional
+              ? <>OpenShorts needs a <strong className="text-ink2">Gemini</strong> API key. An <strong className="text-ink2">Upload-Post</strong> key is only needed to post clips to socials. Both have free tiers.</>
+              : <>OpenShorts needs both a <strong className="text-ink2">Gemini</strong> API key and an <strong className="text-ink2">Upload-Post</strong> API key. Both have free tiers.</>}
           </p>
 
           {/* Gemini block */}

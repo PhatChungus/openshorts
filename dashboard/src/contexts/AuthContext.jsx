@@ -225,6 +225,7 @@ export function AuthProvider({ children }) {
     billingEnabled: config.billingEnabled,
     localLlm: config.localLlm || null,
     serverGeminiKey: !!config.serverGeminiKey,
+    uploadPostOptional: !!config.uploadPostOptional,
     googleAuthEnabled: config.googleAuthEnabled,
     jobRetentionSeconds: config.jobRetentionSeconds || null,
     loading,
