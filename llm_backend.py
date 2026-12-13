@@ -25,6 +25,9 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import threading
+import time
 from typing import Optional, Tuple, Type
 
 import httpx
@@ -32,6 +35,52 @@ from pydantic import BaseModel
 
 DEFAULT_MODEL = "llama3.1:8b"
 DEFAULT_TIMEOUT = 600.0  # local models on CPU are slow; a scoring batch can take minutes
+# OpenRouter's free models allow 20 requests a minute per key: stay under it,
+# with room for the format retries a model may need on one call.
+DEFAULT_OPENROUTER_RPM = 15.0
+
+
+class LLMServerError(RuntimeError):
+    """An HTTP error from the server. ``retry_after``: seconds it asked us to
+    wait (a 429/503 ``Retry-After`` header), when it said."""
+    def __init__(self, message: str, status: int, retry_after: Optional[float] = None):
+        super().__init__(message)
+        self.status = status
+        self.retry_after = retry_after
+
+
+class RateLimiter:
+    """Spaces requests at least ``60 / rpm`` seconds apart, across every
+    thread of the process (the clip passes run batches in parallel). ``hold``
+    pushes the next slot out when the server says to wait. One job is one
+    process, so this is a per-job pace; Colab runs one job at a time."""
+
+    def __init__(self, clock=time.monotonic, sleep=time.sleep):
+        self._clock = clock
+        self._sleep = sleep
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def acquire(self, rpm: float) -> float:
+        """Wait for this request's slot; returns the seconds waited."""
+        if rpm <= 0:
+            return 0.0
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next)
+            self._next = start + 60.0 / rpm
+        wait = start - now
+        if wait > 0:
+            self._sleep(wait)
+        return wait
+
+    def hold(self, seconds: float) -> None:
+        if seconds and seconds > 0:
+            with self._lock:
+                self._next = max(self._next, self._clock() + float(seconds))
+
+
+limiter = RateLimiter()
 
 
 def provider() -> str:
@@ -50,6 +99,65 @@ def base_url() -> str:
 
 def model_name() -> str:
     return (os.environ.get("LLM_MODEL") or "").strip() or DEFAULT_MODEL
+
+
+def is_openrouter(url: Optional[str] = None) -> bool:
+    return "openrouter.ai" in (base_url() if url is None else url)
+
+
+def label() -> str:
+    """Who answers the clip passes, for log lines."""
+    return "OpenRouter" if is_openrouter() else "LLM server"
+
+
+def _env_float(name: str) -> Optional[float]:
+    raw = (os.environ.get(name) or "").strip()
+    if not raw:
+        return None
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def requests_per_minute(url: Optional[str] = None) -> float:
+    """``LLM_RPM`` if set (0 = no limit), else 15 for OpenRouter (its free
+    models allow 20 a minute) and no limit for a local server."""
+    rpm = _env_float("LLM_RPM")
+    if rpm is not None:
+        return max(0.0, rpm)
+    return DEFAULT_OPENROUTER_RPM if is_openrouter(url) else 0.0
+
+
+def max_attempts() -> int:
+    """Tries per call: ``LLM_MAX_ATTEMPTS``, else 6 for OpenRouter (a busy
+    free model usually answers on a later try) and 3 for a local server."""
+    n = _env_float("LLM_MAX_ATTEMPTS")
+    if n is not None:
+        return max(1, int(n))
+    return 6 if is_openrouter() else 3
+
+
+def retry_wait(attempt: int, retry_after: Optional[float] = None) -> float:
+    """Seconds before try ``attempt + 1``. OpenRouter: 10, 20, 40, 60, 60 s
+    with up to 25 % jitter, so parallel batches do not come back in step; at
+    least what the server asked for. A local server: 5, 10, 20 s."""
+    if is_openrouter():
+        base = min(60.0, 10.0 * (2 ** (attempt - 1)))
+        wait = base + random.uniform(0, base * 0.25)
+    else:
+        wait = 5.0 * (2 ** (attempt - 1))
+    if retry_after:
+        wait = max(wait, min(float(retry_after), 300.0))
+    return wait
+
+
+def _retry_after(resp: httpx.Response) -> Optional[float]:
+    try:
+        value = float(resp.headers.get("retry-after", ""))
+    except ValueError:
+        return None
+    return value if value > 0 else None
 
 
 def active() -> bool:
@@ -122,6 +230,7 @@ def generate_json(prompt: str, schema: Type[BaseModel], model: Optional[str] = N
             body = {"model": model, "messages": messages, "temperature": 0.2, "stream": False}
             if fmt is not None:
                 body["response_format"] = fmt
+            limiter.acquire(requests_per_minute(url))
             resp = client.post(url, json=body, headers=_headers())
             if fmt is not None and _is_format_rejection(resp):
                 # The server does not know this response_format flavour; the
@@ -129,8 +238,13 @@ def generate_json(prompt: str, schema: Type[BaseModel], model: Optional[str] = N
                 last_rejection = resp.text[:200]
                 continue
             if resp.status_code >= 400:
-                raise RuntimeError(
-                    f"LLM server {resp.status_code} from {url}: {resp.text[:300]}")
+                retry_after = _retry_after(resp)
+                if resp.status_code == 429:
+                    # Over the key's rate: every thread waits, not just this one.
+                    limiter.hold(retry_after or 60.0 / max(1.0, requests_per_minute(url) or 1.0))
+                raise LLMServerError(
+                    f"LLM server {resp.status_code} from {url}: {resp.text[:300]}",
+                    resp.status_code, retry_after)
             data = resp.json()
             break
         else:

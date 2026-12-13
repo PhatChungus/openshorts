@@ -194,7 +194,14 @@ whenever it does not.
   the job as an OpenAI-compatible server job instead (`llm_backend`, the local
   LLM mode): `LLM_PROVIDER=openai`, `LLM_BASE_URL` = OpenRouter, `LLM_MODEL`,
   `LLM_API_KEY`, `LLM_SCORE_BATCH=8` (a hosted model's context, and fewer calls
-  against a free model's daily cap), `LLM_TIMEOUT=180`. `/api/process` accepts
+  against a free model's daily cap), `LLM_TIMEOUT=180`. Every request to
+  OpenRouter, a format retry or a busy-model retry included, waits for a
+  slot of `llm_backend.limiter` (`LLM_RPM`, default 15 a minute, under the
+  20 its free models allow per key; a 429 holds every thread for its
+  `Retry-After`), and a 503/429 is retried on the SAME model up to
+  `LLM_MAX_ATTEMPTS` (6) times, 10-60 s apart with jitter: no other model is
+  ever substituted. The routed path (`llm_route.openrouter_generate`) takes
+  the same slots. `/api/process` accepts
   it without a Gemini key; the frame-based stages degrade as in that mode
   (layout picker and screen detector say "none", a silent video fails with a
   message), and a refusal from OpenRouter fails the job after the usual

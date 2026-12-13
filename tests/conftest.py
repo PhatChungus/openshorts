@@ -35,3 +35,12 @@ def _fresh_owner_cache():
     owner_cache.clear()
     yield
     owner_cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_llm_pacing(monkeypatch):
+    """OpenRouter calls are paced (llm_backend.limiter, 15 a minute): tests
+    that mock several calls would sleep 4 s between them. Tests of the pace
+    itself build their own RateLimiter or set LLM_RPM."""
+    import llm_backend
+    monkeypatch.setattr(llm_backend, "limiter", llm_backend.RateLimiter(sleep=lambda s: None))

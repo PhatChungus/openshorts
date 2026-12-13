@@ -3120,7 +3120,9 @@ def _model_stage_call(client, model_name, prompt, schema):
         response_mime_type="application/json",
         response_schema=schema,
     )
-    max_attempts = 3
+    # A hosted free model (OpenRouter) is often busy for a minute: more tries,
+    # longer waits, the same model every time (llm_backend.retry_wait).
+    max_attempts = llm_backend.max_attempts() if use_local else 3
     for attempt in range(1, max_attempts + 1):
         try:
             if use_local:
@@ -3156,9 +3158,14 @@ def _model_stage_call(client, model_name, prompt, schema):
                 'validation error'))
             if attempt == max_attempts or not transient:
                 raise
-            wait = 5 * (2 ** (attempt - 1))
-            who = "LLM server" if use_local else "Gemini"
-            print(f"⚠️ {who} transient error (attempt {attempt}/{max_attempts}), retrying in {wait}s: {msg[:150]}")
+            if use_local:
+                wait = llm_backend.retry_wait(attempt, getattr(e, "retry_after", None))
+                who = llm_backend.label()
+            else:
+                wait = 5 * (2 ** (attempt - 1))
+                who = "Gemini"
+            print(f"⚠️ {who} transient error (attempt {attempt}/{max_attempts}), "
+                  f"retrying in {wait:.0f}s: {msg[:150]}")
             time.sleep(wait)
 
 
@@ -3455,7 +3462,8 @@ def get_viral_clips(transcript_result, video_duration, viewer_clips=None):
         print(f"🚫 {e}")
         raise
     except Exception as e:
-        print(f"❌ Gemini Error: {e}")
+        who = llm_backend.label() if llm_backend.active() else "Gemini"
+        print(f"❌ {who} Error: {e}")
         return None
 
 
