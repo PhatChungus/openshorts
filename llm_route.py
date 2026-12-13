@@ -743,6 +743,10 @@ def openrouter_generate(prompt: str, schema: Optional[Type] = None, *,
                 "usage": {"include": True}}
         if fmt is not None:
             body["response_format"] = fmt
+        # The same per-process pace as a job on OpenRouter alone (LLM_RPM,
+        # default 15 a minute): its free models allow 20 a minute per key.
+        import llm_backend  # local: keeps this module importable without pydantic
+        llm_backend.limiter.acquire(llm_backend.requests_per_minute(provider_base_url('openrouter')))
         t0 = time.time()
         try:
             with _client() as client:

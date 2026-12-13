@@ -460,6 +460,8 @@ lives in [`examples/n8n/`](examples/n8n/).
 | `LLM_API_KEY` | Bearer token for that server, if it checks one |
 | `CLIP_MAX_PER_JOB` | Most clips one video gives (default 15) |
 | `LLM_SCORE_BATCH` | Transcript windows per scoring call (default 3 local, 8 Gemini) |
+| `LLM_RPM` | Most requests a minute a job sends to that server, retries included (default 15 on OpenRouter, whose free models allow 20; none for a local server; 0 = no limit) |
+| `LLM_MAX_ATTEMPTS` | Tries per call on that server, same model every time (default 6 on OpenRouter, waiting 10, 20, 40, 60, 60 s; 3 local) |
 | `LLM_ROUTE_CLIPS` / `LLM_ROUTE_TITLES` / `LLM_ROUTE_TEXT` | `xai` tries xAI (`XAI_API_KEY`, `XAI_MODEL`) first for that stage's text calls, `openrouter` tries OpenRouter (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, default `meta/muse-ember-1.1:free`), with Gemini answering anything they do not; default `gemini`. The dashboard can also pick OpenRouter per job (Settings › Clip-picking model). Spending guard: `XAI_BALANCE_FLOOR_USD` (+ `XAI_MANAGEMENT_KEY`, `XAI_TEAM_ID`), `XAI_MONTHLY_BUDGET_USD`, `XAI_DAILY_BUDGET_USD` |
 
 **Client-side (encrypted in localStorage):**
