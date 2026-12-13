@@ -70,6 +70,12 @@ is deprecated, because browser storage partitioning breaks it, so the tab link
 is only `osc.start(view="tab")`. Inside the iframe the dashboard's
 localStorage is partitioned but works, and the server sets no `X-Frame-Options`.
 
+Colab's port proxy answers 404 with its own page while the API is down or
+restarting. The dashboard's status poll (`lib/jobPoll.js`) ends a project as
+gone only on the API's own JSON 404/410; any other 404 is retried, then shows
+"Connection paused" with a Retry button, so a hiccup mid-job no longer drops
+the user back to an empty dashboard ("That project is no longer open").
+
 `/api/config` reports `serverGeminiKey` (a yes/no, never the key) so the
 dashboard does not ask again for a key the server already has from Colab
 Secrets, and `uploadPostOptional` (`UPLOAD_POST_OPTIONAL=1`, set by the
