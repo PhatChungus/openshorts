@@ -36,7 +36,7 @@ import { SOCIAL_PLATFORMS } from './lib/socialPlatforms';
 import { track } from './lib/analytics';
 import { readConnectReturn, stripConnectReturn } from './lib/connectReturn';
 import { rememberTabAfterLogin } from './lib/tabAfterLogin';
-import { JobPollError, pollFailureAction } from './lib/jobPoll';
+import { jobPollError, pollFailureAction } from './lib/jobPoll';
 
 // Enhanced "Encryption" using XOR + Base64 with a Salt
 // This is better than plain Base64 but still client-side.
@@ -282,7 +282,7 @@ const SESSION_MAX_AGE = 86400000; // 24 hours
 
 const pollJob = async (jobId) => {
   const res = await apiFetch(`/api/status/${jobId}`);
-  if (!res.ok) throw new JobPollError(res.status);
+  if (!res.ok) throw await jobPollError(res);
   return res.json();
 };
 
