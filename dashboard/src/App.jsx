@@ -1314,7 +1314,10 @@ function App() {
       const headers = apiKey ? { 'X-Gemini-Key': apiKey } : {};
       // Self-host: the clip passes on OpenRouter for this job (key from here
       // or the server's OPENROUTER_API_KEY). The Cloud edition never sends it.
-      const useOpenRouter = !billingEnabled && llmProvider === 'openrouter';
+      // OpenRouter selected but no OpenRouter key anywhere: the job runs on
+      // the Gemini key instead (either key alone is enough).
+      const useOpenRouter = !billingEnabled && llmProvider === 'openrouter'
+        && (!!openRouterKey || !!serverKeys.openRouter);
       if (useOpenRouter && openRouterKey) headers['X-OpenRouter-Key'] = openRouterKey;
 
       // Advanced generation controls: only sent when the user set them, so the
@@ -2016,7 +2019,7 @@ function App() {
                         that, Gemini answers. Keys: <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="text-brass underline">openrouter.ai/keys</a>.
                       </p>
                       {!openRouterKey && !serverKeys.openRouter && (
-                        <p className="text-xs text-warn">Add an OpenRouter key, or jobs will be refused while OpenRouter is selected.</p>
+                        <p className="text-xs text-warn">No OpenRouter key yet: jobs run on your Gemini key until you add one.</p>
                       )}
                     </>
                   )}

@@ -206,6 +206,11 @@ whenever it does not.
   (layout picker and screen detector say "none", a silent video fails with a
   message), and a refusal from OpenRouter fails the job after the usual
   retries. The dashboard counts a set OpenRouter key as enough to run.
+- **Without an OpenRouter key** (OpenRouter still selected, say a remembered
+  dashboard choice, but neither the header nor `OPENROUTER_API_KEY` has one)
+  and with a Gemini key, `llm_job_env` returns nothing and the job runs on
+  Gemini; the dashboard then sends no `llm_provider` at all. Either key alone
+  is enough: a 400 only when there is neither.
 - **No spending guard**: the xAI balance and budgets do not apply. OpenRouter
   has its own breaker in the shared state (`openrouter_breaker_*`, xAI's keys
   untouched): `daily_limit` (a free model's daily request cap, 429) and `gone`

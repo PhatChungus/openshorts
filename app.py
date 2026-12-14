@@ -134,7 +134,8 @@ def llm_job_env(provider, model, header_key, gemini=True):
     routes the scoring and detail passes through OpenRouter with Gemini
     answering any call it does not (llm_route); ``gemini`` or nothing leaves
     the server's own routing alone. The key comes from ``X-OpenRouter-Key`` or
-    the server's OPENROUTER_API_KEY.
+    the server's OPENROUTER_API_KEY; with no OpenRouter key but a Gemini
+    key the job simply runs on Gemini, so either key alone is enough.
 
     Without a Gemini key (``gemini=False``) there is nothing to fall back on,
     so the job runs the way an OpenAI-compatible server does (llm_backend,
@@ -147,8 +148,13 @@ def llm_job_env(provider, model, header_key, gemini=True):
         raise HTTPException(status_code=400, detail="llm_provider must be gemini or openrouter")
     key = str(header_key or "").strip() or self_host_key("OPENROUTER_API_KEY")
     if not key:
+        # Either key is enough: OpenRouter still selected (a remembered
+        # dashboard choice) but only a Gemini key at hand runs on Gemini.
+        if gemini:
+            return {}
         raise HTTPException(status_code=400, detail=(
-            "OpenRouter needs an API key: set it in Settings, or OPENROUTER_API_KEY on the server."))
+            "No AI key: add a Gemini key or an OpenRouter key in Settings "
+            "(or GEMINI_API_KEY / OPENROUTER_API_KEY on the server)."))
     model = str(model or "").strip() or llm_route.provider_model("openrouter")
     if not _LLM_MODEL_ID.match(model):
         raise HTTPException(status_code=400, detail="llm_model is not a model id")

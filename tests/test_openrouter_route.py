@@ -128,7 +128,7 @@ def test_job_env_for_openrouter(monkeypatch):
 def test_job_env_refuses_what_it_cannot_run(monkeypatch):
     import app as app_module
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    for args in (("openrouter", "", None), ("openrouter", "bad model; rm -rf", "k"), ("claude", "", "k")):
+    for args in (("openrouter", "", None, False), ("openrouter", "bad model; rm -rf", "k"), ("claude", "", "k")):
         with pytest.raises(HTTPException) as e:
             app_module.llm_job_env(*args)
         assert e.value.status_code == 400
