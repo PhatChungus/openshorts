@@ -113,3 +113,20 @@ def test_the_job_process_calls_openrouter_with_its_key(monkeypatch):
     assert parsed == {"title": "t"}
     assert seen == {"url": "https://openrouter.ai/api/v1/chat/completions",
                     "auth": "Bearer or-key", "model": "meta/muse-ember-1.1:free"}
+
+
+def test_openrouter_chosen_without_its_key_runs_on_the_gemini_key(server):
+    # A remembered OpenRouter choice must not demand an OpenRouter key when a
+    # Gemini key is there: either key alone is enough.
+    assert app_module.llm_job_env("openrouter", "", None, gemini=True) == {}
+    resp = _post({**URL, "llm_provider": "openrouter"}, {"X-Gemini-Key": "g-key"})
+    assert resp.status_code == 200, resp.text
+    env = app_module.jobs[resp.json()["job_id"]]["env"]
+    assert env["GEMINI_API_KEY"] == "g-key"
+    assert "LLM_ROUTE_CLIPS" not in env and "LLM_BASE_URL" not in env
+
+
+def test_openrouter_chosen_with_no_key_at_all_is_refused(server):
+    resp = _post({**URL, "llm_provider": "openrouter"}, {})
+    assert resp.status_code == 400
+    assert not app_module.jobs
