@@ -214,7 +214,7 @@ Self-hosting OpenShorts is free. You provide the machine and you only pay for th
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/PhatChungus/openshorts/blob/main/colab/OpenShorts.ipynb)
 
-Open the notebook, pick a **T4 GPU** runtime, add your Gemini key as the `GEMINI_API_KEY` secret and run the cells: you get the full dashboard through Colab's proxy, or clips straight into the notebook, and a cell that copies them to Google Drive. Colab's VM is wiped when the session ends, and YouTube often asks Colab's IPs to sign in (the notebook explains the cookies fix). Details: [docs/architecture/colab.md](docs/architecture/colab.md).
+Open the notebook, pick a **T4 GPU** runtime, add your Gemini key as the `GEMINI_API_KEY` secret and run the three cells: you get the full dashboard inside the notebook. Colab's VM is wiped when the session ends, and YouTube often asks Colab's IPs to sign in (the notebook explains the cookies fix). Details: [docs/architecture/colab.md](docs/architecture/colab.md).
 
 ### 1. Clone
 ```bash

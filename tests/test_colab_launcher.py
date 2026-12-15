@@ -166,7 +166,7 @@ def test_files_for_drive(tmp_path):
 def test_notebook_uses_the_launcher():
     nb = json.loads((ROOT / "colab" / "OpenShorts.ipynb").read_text())
     code = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
-    for call in ("osc.setup(", "osc.start(", "osc.run(", "osc.save_to_drive("):
+    for call in ("osc.setup(", "osc.start("):
         assert call in code
     assert "osc.configure(" not in code  # secrets load automatically in start()/run()
     called = set(re.findall(r"osc\.(\w+)\(", code))
@@ -187,9 +187,13 @@ def test_every_cell_after_the_first_imports_the_launcher_itself():
         assert "import openshorts_colab.launcher as osc" in cell, cell[:60]
 
 
-def test_run_all_never_runs_a_placeholder_link():
-    clip_cell = next(c for c in _code_cells() if "osc.run(" in c)
-    assert 'SOURCE = ""' in clip_cell and "if source:" in clip_cell
+def test_notebook_is_dashboard_only():
+    # Run all stops at the dashboard: nothing after it mounts Drive or asks for a file.
+    cells = _code_cells()
+    assert "osc.start(" in cells[-1]
+    code = "\n".join(cells)
+    for call in ("drive.mount", "osc.save_to_drive(", "osc.run(", "osc.upload(", "osc.download("):
+        assert call not in code
 
 
 def test_badges_point_at_the_notebook():
@@ -306,12 +310,6 @@ def test_upload_with_nothing_picked_is_none(monkeypatch, tmp_path):
 def test_upload_of_several_files_clips_the_first(monkeypatch, tmp_path):
     _fake_files(monkeypatch, tmp_path, ["a.mp4", "b.mp4"])
     assert launcher.upload().endswith("a.mp4")
-
-
-def test_clip_cell_explains_the_upload_button():
-    clip_cell = next(c for c in _code_cells() if "osc.run(" in c)
-    assert "UPLOAD = False" in clip_cell and "Choose Files" in clip_cell
-    assert "UPLOAD_INSTEAD" not in clip_cell
 
 
 def test_package_dirs_keeps_only_existing_package_folders_in_order(tmp_path):
