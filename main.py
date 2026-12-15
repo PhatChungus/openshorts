@@ -3127,7 +3127,7 @@ def _model_stage_call(client, model_name, prompt, schema):
         try:
             if use_local:
                 return llm_backend.generate_json(prompt, schema, model=model_name)
-            response = client.models.generate_content(model=model_name, contents=prompt, config=config)
+            response = gemini_model.generate(client, model=model_name, contents=prompt, config=config)
             # Policy blocks are deterministic — retrying only burns quota and
             # time, and the user deserves the real reason instead of a generic
             # "empty response" (prod 23-jul: PROHIBITED_CONTENT on every try).
@@ -3579,8 +3579,8 @@ def _visual_pass(client, model_name, video_path, duration, language,
             response_mime_type="application/json",
             response_schema=gemini_worker.VisualResponse,
         )
-        response = client.models.generate_content(
-            model=model_name, contents=[file_upload, prompt], config=config)
+        response = gemini_model.generate(
+            client, model=model_name, contents=[file_upload, prompt], config=config)
         gemini_worker.raise_if_blocked(response)
         parsed = json.loads(response.text)
         clean = []

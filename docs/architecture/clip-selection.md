@@ -46,6 +46,17 @@ Two invariants keep that chain from leaking:
 `target_clips` on `/api/process` (dashboard: advanced options) pins both ends via
 `CLIP_TARGET_MIN` / `CLIP_TARGET_MAX` when the user wants an exact number.
 
+## Daily-cap fallback to another Gemini model (`gemini_model.generate`)
+
+Every call on the pipeline's model (`gemini_model.name()`, Hydrogen) goes
+through `gemini_model.generate`. A 429 whose quota id is per-day (or
+`limit: 0`, no quota on the key's tier) is answered by `GEMINI_FALLBACK_MODEL`
+(default `gemini-3.5-flash-lite`, `none` = off), and that process keeps using
+it until Google's daily reset (midnight Pacific): Google counts each model's
+quota on its own. A per-minute 429 never switches models; it goes to the
+caller's usual retries. Stage overrides (`GEMINI_MODEL_EDITOR`,
+`GEMINI_MODEL_SAAS`, thumbnails, free tools) are called as they are.
+
 ## Silent footage: the vision fallback (`main.get_visual_clips`)
 
 `transcribe_video` raising `NoAudioError`, **or** `speech_is_sparse()` returning

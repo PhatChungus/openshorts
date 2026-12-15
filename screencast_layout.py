@@ -391,8 +391,8 @@ def detect_content_ranges(video_path, scenes, fps):
             parts.append(f"Shot {n}:")
             parts.append(genai_types.Part.from_bytes(data=jpg, mime_type="image/jpeg"))
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model=model_name,
+        response = gemini_model.generate(
+            client, model=model_name,
             contents=parts + [gemini_worker.SHOT_CONTENT_PROMPT],
             config=genai_types.GenerateContentConfig(
                 response_mime_type="application/json",

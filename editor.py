@@ -149,8 +149,8 @@ class VideoEditor:
                 response_schema=EditPlan,
             )
         try:
-            response = self.client.models.generate_content(
-                model=self.model_name,
+            response = gemini_model.generate(
+                self.client, model=self.model_name,
                 contents=[video_file_obj, prompt],
                 config=config,
             )
@@ -158,8 +158,8 @@ class VideoEditor:
             if getattr(config, "media_resolution", None) is None:
                 raise
             print(f"⚠️ media_resolution=low rejected ({e}); retrying with defaults...")
-            response = self.client.models.generate_content(
-                model=self.model_name,
+            response = gemini_model.generate(
+                self.client, model=self.model_name,
                 contents=[video_file_obj, prompt],
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
@@ -239,8 +239,8 @@ class VideoEditor:
         """
 
         print("🤖 Asking Gemini for Remotion effects config...")
-        response = self.client.models.generate_content(
-            model=self.model_name,
+        response = gemini_model.generate(
+            self.client, model=self.model_name,
             contents=[video_file_obj, prompt],
             config=types.GenerateContentConfig(
                 response_mime_type="application/json"
@@ -437,8 +437,8 @@ class VideoEditor:
         try:
             response = llm_route.respond(
                 "text", prompt,
-                lambda: self.client.models.generate_content(
-                    model=self.model_name,
+                lambda: gemini_model.generate(
+                    self.client, model=self.model_name,
                     contents=prompt,
                     config=types.GenerateContentConfig(response_mime_type="application/json"),
                 ))

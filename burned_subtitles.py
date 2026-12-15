@@ -127,8 +127,8 @@ def detect(video_path, frames=None):
         client = genai.Client(api_key=api_key)
         parts = [genai_types.Part.from_bytes(data=b, mime_type="image/jpeg")
                  for b in frames]
-        response = client.models.generate_content(
-            model=model_name,
+        response = gemini_model.generate(
+            client, model=model_name,
             contents=parts + [PROMPT],
             config=genai_types.GenerateContentConfig(
                 response_mime_type="application/json",
