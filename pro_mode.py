@@ -545,8 +545,8 @@ def _ask_model(prompt, api_key):
         # Keep the client in a name: one built inline is closed before its call
         # is sent ("client has been closed").
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model=gemini_model.name(),
+        response = gemini_model.generate(
+            client, model=gemini_model.name(),
             contents=[prompt],
             config=genai_types.GenerateContentConfig(
                 response_mime_type="application/json", response_schema=Titles))

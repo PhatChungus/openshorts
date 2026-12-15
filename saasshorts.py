@@ -104,8 +104,8 @@ Return a comprehensive JSON research report:
 
 Be thorough. Use REAL data from your search results, not made-up information."""
 
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
+    response = gemini_model.generate(
+        client, model=GEMINI_MODEL,
         contents=[prompt],
         config=types.GenerateContentConfig(
             tools=[types.Tool(google_search=types.GoogleSearch())],
@@ -367,8 +367,8 @@ Include 5-8 pain points, 4-6 emotional hooks, and 4+ viral angles."""
 
     response = llm_route.respond(
         "text", prompt,
-        lambda: client.models.generate_content(
-            model=GEMINI_MODEL,
+        lambda: gemini_model.generate(
+            client, model=GEMINI_MODEL,
             contents=[prompt],
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         ))
@@ -549,8 +549,8 @@ RULES:
 - Example female: "a 26 year old attractive european woman, light brown wavy hair, wearing a white tank top, natural minimal makeup, friendly face"
 - Example male: "a 29 year old european man, short dark hair, light stubble, wearing a navy t-shirt, smart casual look" """
 
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
+    response = gemini_model.generate(
+        client, model=GEMINI_MODEL,
         contents=[prompt],
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
