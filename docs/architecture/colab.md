@@ -1,7 +1,10 @@
 # Google Colab
 
 `colab/OpenShorts.ipynb` runs the self-hosted app on a Colab VM; every cell
-calls `colab/launcher.py`. The image and docker-compose are untouched: Colab
+calls `colab/launcher.py`. The notebook is dashboard only: get the code,
+install, open the dashboard, so Run all never mounts Drive or asks for a file.
+`osc.run()`, `osc.upload()`, `osc.download()` and `osc.save_to_drive()` stay in
+the launcher for anyone who calls them from a cell of their own. The image and docker-compose are untouched: Colab
 is a second way to run the same code, not a fork of it.
 
 ## What differs from the image, and how it is bridged
@@ -13,7 +16,7 @@ is a second way to run the same code, not a fork of it.
 | torch from the lock | Colab's own CUDA build of torch | not reinstalled |
 | Vite dev server on its own port | one proxied URL per port | `DASHBOARD_DIR`: the API serves `dashboard/dist` at `/` |
 | Deno, bgutil, fonts, YOLO weights baked in | nothing | `osc.setup()` installs/caches them |
-| persistent volume | VM wiped at session end | `osc.save_to_drive()` |
+| persistent volume | VM wiped at session end | download from the dashboard, or `osc.save_to_drive()` from a cell |
 
 ### Dependencies
 
@@ -98,4 +101,4 @@ Never in the Cloud edition, and never passed to job processes
 * No `osrender`: the GPU reframe and burn passes fall back to ffmpeg, as on any
   host without the binary.
 * The free Colab tier disconnects idle sessions and caps GPU time; long jobs
-  can be cut short. Save to Drive as you go.
+  can be cut short. Download clips as you go.
