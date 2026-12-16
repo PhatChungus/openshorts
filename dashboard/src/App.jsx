@@ -2011,10 +2011,10 @@ function App() {
                         value={openRouterModel}
                         onChange={(e) => setOpenRouterModel(e.target.value.trim())}
                         className="input-field"
-                        placeholder={openRouterDefaultModel || 'meta/muse-ember-1.1:free'}
+                        placeholder={openRouterDefaultModel || 'openrouter/free'}
                       />
                       <p className="text-xs text-muted leading-relaxed">
-                        Empty uses <code>{openRouterDefaultModel || 'meta/muse-ember-1.1:free'}</code>. Models ending
+                        Empty uses <code>{openRouterDefaultModel || 'openrouter/free'}</code>. Models ending
                         in <code>:free</code> cost nothing but OpenRouter caps how many requests they take a day; past
                         that, Gemini answers. Keys: <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="text-brass underline">openrouter.ai/keys</a>.
                       </p>

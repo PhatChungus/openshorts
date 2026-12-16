@@ -98,7 +98,7 @@ def _serve(monkeypatch, responses, seen):
 
 def test_every_request_takes_a_slot_and_a_429_holds_everyone(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")
-    monkeypatch.setenv("LLM_MODEL", "meta/muse-ember-1.1:free")
+    monkeypatch.setenv("LLM_MODEL", "openrouter/free")
     monkeypatch.delenv("LLM_RPM", raising=False)
     c = FakeClock()
     monkeypatch.setattr(llm_backend, "limiter", llm_backend.RateLimiter(clock=c.clock, sleep=c.sleep))
@@ -111,14 +111,14 @@ def test_every_request_takes_a_slot_and_a_429_holds_everyone(monkeypatch):
     assert "429" in str(err.value)
     assert llm_backend.generate_json("p", Pick)[0] == {"title": "t"}
     assert c.slept == [30.0]          # the 429's wait, not another try at once
-    assert seen == ["meta/muse-ember-1.1:free"] * 2   # always the model asked for
+    assert seen == ["openrouter/free"] * 2   # always the model asked for
 
 
 def test_a_busy_model_is_retried_on_the_same_model(monkeypatch):
     main = pytest.importorskip("main")
     monkeypatch.setenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")
     monkeypatch.setenv("LLM_PROVIDER", "openai")
-    monkeypatch.setenv("LLM_MODEL", "meta/muse-ember-1.1:free")
+    monkeypatch.setenv("LLM_MODEL", "openrouter/free")
     monkeypatch.delenv("LLM_MAX_ATTEMPTS", raising=False)
     busy = '{"error":{"message":"Provider returned error","code":503}}'
     seen = []
@@ -126,9 +126,9 @@ def test_a_busy_model_is_retried_on_the_same_model(monkeypatch):
     _serve(monkeypatch, [httpx.Response(503, text=busy) for _ in range(4)] + [ok], seen)
     waits = []
     monkeypatch.setattr(main.time, "sleep", waits.append)
-    parsed, _ = main._model_stage_call(None, "meta/muse-ember-1.1:free", "p", Pick)
+    parsed, _ = main._model_stage_call(None, "openrouter/free", "p", Pick)
     assert parsed == {"title": "t"}
-    assert seen == ["meta/muse-ember-1.1:free"] * 5
+    assert seen == ["openrouter/free"] * 5
     assert len(waits) == 4 and all(w >= 10 for w in waits)
 
 

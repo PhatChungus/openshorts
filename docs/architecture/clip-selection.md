@@ -183,7 +183,7 @@ text-only call, and Gemini answers the same call, same prompt and schema,
 whenever it does not.
 
 - **Route**: `LLM_ROUTE_<STAGE>=openrouter` with `OPENROUTER_API_KEY`; model
-  `OPENROUTER_MODEL` (default `meta/muse-ember-1.1:free`), base
+  `OPENROUTER_MODEL` (default `openrouter/free`), base
   `OPENROUTER_BASE_URL` (`https://openrouter.ai/api/v1`). Calls go to
   `/chat/completions` asking for `json_schema`; a 400 about `response_format`
   is retried with `json_object`, then with none (the prompt asks for JSON and

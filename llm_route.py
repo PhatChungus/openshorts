@@ -12,7 +12,7 @@ by environment and never required:
 
 Each is ``gemini`` (default), ``xai`` or ``openrouter``; ``xai`` only takes
 effect with ``XAI_API_KEY`` set, ``openrouter`` with ``OPENROUTER_API_KEY``
-(model ``OPENROUTER_MODEL``, default ``meta/muse-ember-1.1:free``). The
+(model ``OPENROUTER_MODEL``, default ``openrouter/free``). The
 dashboard can pick OpenRouter for one self-host job's clip passes: app.py then
 sets ``LLM_ROUTE_CLIPS`` and the key in that job's environment only. With none of them set nothing here runs: the callers go
 straight to their Gemini code, as before. Nothing that sends an image, a frame
@@ -73,7 +73,7 @@ DEFAULT_MANAGEMENT_URL = "https://management-api.x.ai"
 DEFAULT_MODEL = "grok-4.20-0309-non-reasoning"
 DEFAULT_TIMEOUT = 60.0
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-OPENROUTER_MODEL = "meta/muse-ember-1.1:free"
+OPENROUTER_MODEL = "openrouter/free"
 PROVIDERS = ("xai", "openrouter")
 _LABELS = {"xai": "xAI", "openrouter": "OpenRouter"}
 
