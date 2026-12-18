@@ -12,7 +12,7 @@ Two-layer hype selection:
 2. Bins chat message + emote velocity into 15-second buckets and picks up to 10
    non-overlapping 5-minute (300 s) hype windows (~50 min total highlight VOD)
    so Kaggle's GPU worker can DMCA-check each slice, concatenate clean slices,
-   and run OpenShorts with `gemini-4-hydrogen` to rank and upload the top 10 Shorts.
+   and run OpenShorts with `gemini-helium` to rank and upload the top 10 Shorts.
 """
 from __future__ import annotations
 
@@ -305,7 +305,7 @@ def write_job_payload(
     *,
     kaggle_username: str | None = None,
     target_clips: int = 10,
-    gemini_model: str = "gemini-4-hydrogen",
+    gemini_model: str = "gemini-helium",
 ) -> Path:
     payload_dir.mkdir(parents=True, exist_ok=True)
     job = {

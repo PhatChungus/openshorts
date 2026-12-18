@@ -5,7 +5,7 @@
   "vod_title": "Sample Indie VTuber VOD",
   "vod_duration_seconds": 7200,
   "target_clips": 10,
-  "gemini_model": "gemini-4-hydrogen",
+  "gemini_model": "gemini-helium",
   "windows": [
     [300, 600],
     [900, 1200],

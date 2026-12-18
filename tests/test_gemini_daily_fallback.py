@@ -1,4 +1,4 @@
-"""Hydrogen first, Flash-Lite once Hydrogen's daily quota is spent.
+"""Helium first, Flash-Lite once Helium's daily quota is spent.
 
 Google counts each model's quota on its own, so a spent daily cap on the
 pipeline's model is answered by GEMINI_FALLBACK_MODEL until the daily reset;
@@ -11,7 +11,7 @@ import gemini_model
 
 DAILY = ("429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current "
          "quota. Quota exceeded for metric: generativelanguage.googleapis.com/"
-         "generate_content_free_tier_requests, limit: 250, model: gemini-4-hydrogen', "
+         "generate_content_free_tier_requests, limit: 250, model: gemini-helium', "
          "'details': [{'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]}}")
 MINUTE = ("429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'details': "
           "[{'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'}, "
@@ -40,61 +40,61 @@ def _clean(monkeypatch):
     gemini_model.reset()
 
 
-def test_hydrogen_answers_while_it_has_quota():
+def test_helium_answers_while_it_has_quota():
     c = FakeClient()
-    assert gemini_model.generate(c, model="gemini-4-hydrogen", contents="x") == "answer from gemini-4-hydrogen"
-    assert c.calls == ["gemini-4-hydrogen"]
+    assert gemini_model.generate(c, model="gemini-helium", contents="x") == "answer from gemini-helium"
+    assert c.calls == ["gemini-helium"]
 
 
 def test_daily_cap_switches_to_flash_lite_and_stays_there():
-    c = FakeClient(fail={"gemini-4-hydrogen": DAILY})
-    assert gemini_model.generate(c, model="gemini-4-hydrogen", contents="x") == "answer from gemini-3.5-flash-lite"
+    c = FakeClient(fail={"gemini-helium": DAILY})
+    assert gemini_model.generate(c, model="gemini-helium", contents="x") == "answer from gemini-3.5-flash-lite"
     # The next call goes straight to Flash-Lite: no knocking on a shut door.
-    assert gemini_model.generate(c, model="gemini-4-hydrogen", contents="y") == "answer from gemini-3.5-flash-lite"
-    assert c.calls == ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
+    assert gemini_model.generate(c, model="gemini-helium", contents="y") == "answer from gemini-3.5-flash-lite"
+    assert c.calls == ["gemini-helium", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
 
 
 def test_a_model_with_no_quota_on_the_tier_also_falls_back():
-    c = FakeClient(fail={"gemini-4-hydrogen": "429 RESOURCE_EXHAUSTED ... limit: 0, model: gemini-4-hydrogen"})
-    assert gemini_model.generate(c, model="gemini-4-hydrogen") == "answer from gemini-3.5-flash-lite"
+    c = FakeClient(fail={"gemini-helium": "429 RESOURCE_EXHAUSTED ... limit: 0, model: gemini-helium"})
+    assert gemini_model.generate(c, model="gemini-helium") == "answer from gemini-3.5-flash-lite"
 
 
 def test_per_minute_limit_is_left_to_the_callers_retry():
-    c = FakeClient(fail={"gemini-4-hydrogen": MINUTE})
+    c = FakeClient(fail={"gemini-helium": MINUTE})
     with pytest.raises(RuntimeError):
-        gemini_model.generate(c, model="gemini-4-hydrogen")
-    assert c.calls == ["gemini-4-hydrogen"]
-    assert not gemini_model.is_spent("gemini-4-hydrogen")
+        gemini_model.generate(c, model="gemini-helium")
+    assert c.calls == ["gemini-helium"]
+    assert not gemini_model.is_spent("gemini-helium")
 
 
 def test_other_errors_and_other_models_never_fall_back():
-    c = FakeClient(fail={"gemini-4-hydrogen": "500 INTERNAL", "gemini-3.7-flash": DAILY})
+    c = FakeClient(fail={"gemini-helium": "500 INTERNAL", "gemini-3.7-flash": DAILY})
     with pytest.raises(RuntimeError):
-        gemini_model.generate(c, model="gemini-4-hydrogen")
+        gemini_model.generate(c, model="gemini-helium")
     with pytest.raises(RuntimeError):
         gemini_model.generate(c, model="gemini-3.7-flash")  # a stage's own override
-    assert c.calls == ["gemini-4-hydrogen", "gemini-3.7-flash"]
+    assert c.calls == ["gemini-helium", "gemini-3.7-flash"]
 
 
 def test_fallback_can_be_turned_off_or_renamed(monkeypatch):
     monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "none")
-    c = FakeClient(fail={"gemini-4-hydrogen": DAILY})
+    c = FakeClient(fail={"gemini-helium": DAILY})
     with pytest.raises(RuntimeError):
-        gemini_model.generate(c, model="gemini-4-hydrogen")
+        gemini_model.generate(c, model="gemini-helium")
     monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite")
-    assert gemini_model.generate(c, model="gemini-4-hydrogen") == "answer from gemini-3.1-flash-lite"
+    assert gemini_model.generate(c, model="gemini-helium") == "answer from gemini-3.1-flash-lite"
 
 
 def test_flash_lite_spent_too_reports_the_error():
-    c = FakeClient(fail={"gemini-4-hydrogen": DAILY, "gemini-3.5-flash-lite": DAILY})
+    c = FakeClient(fail={"gemini-helium": DAILY, "gemini-3.5-flash-lite": DAILY})
     with pytest.raises(RuntimeError):
-        gemini_model.generate(c, model="gemini-4-hydrogen")
+        gemini_model.generate(c, model="gemini-helium")
 
 
 def test_quota_comes_back_at_midnight_pacific():
     # 2026-12-15 10:00 UTC = 02:00 PST; reset at 2026-12-16 00:00 PST = 08:00 UTC.
     now = datetime.datetime(2026, 12, 15, 10, 0, tzinfo=datetime.timezone.utc).timestamp()
-    gemini_model.mark_spent("gemini-4-hydrogen", now=now)
+    gemini_model.mark_spent("gemini-helium", now=now)
     reset = datetime.datetime(2026, 12, 16, 8, 0, tzinfo=datetime.timezone.utc).timestamp()
-    assert gemini_model.is_spent("gemini-4-hydrogen", now=reset - 1)
-    assert not gemini_model.is_spent("gemini-4-hydrogen", now=reset)
+    assert gemini_model.is_spent("gemini-helium", now=reset - 1)
+    assert not gemini_model.is_spent("gemini-helium", now=reset)
