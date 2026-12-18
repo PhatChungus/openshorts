@@ -3,19 +3,19 @@ import importlib
 import gemini_model
 
 
-def test_default_is_hydrogen(monkeypatch):
+def test_default_is_helium(monkeypatch):
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
-    assert gemini_model.name() == "gemini-4-hydrogen"
+    assert gemini_model.name() == "gemini-helium"
 
 
 def test_env_overrides_and_blank_falls_back(monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", " gemini-3.5-flash-lite ")
     assert gemini_model.name() == "gemini-3.5-flash-lite"
     monkeypatch.setenv("GEMINI_MODEL", "  ")
-    assert gemini_model.name() == "gemini-4-hydrogen"
+    assert gemini_model.name() == "gemini-helium"
 
 
-def test_hydrogen_has_a_price_so_spend_is_counted():
+def test_helium_has_a_price_so_spend_is_counted():
     clip_selection = importlib.import_module("clip_selection")
     assert gemini_model.DEFAULT in clip_selection.MODEL_PRICES
 

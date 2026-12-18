@@ -12,7 +12,7 @@ Pipeline:
    and delete raw slices immediately.
 6. Spawn OpenShorts `serve.py` (`127.0.0.1:8000`, `API_FRONT_WORKERS=0`) with
    T4 GPU acceleration (`parakeet`, CUDA `float16` Whisper, NVENC `auto`),
-   `AUTO_LAYOUT=1`, and `GEMINI_MODEL=gemini-4-hydrogen`.
+   `AUTO_LAYOUT=1`, and `GEMINI_MODEL=gemini-helium`.
 7. Submit the highlight VOD to `/api/process`, poll `/api/status/{job_id}`,
    rank all clips by `virality_score` descending, and take the top 10.
 8. Enforce strict `< 59s` duration (FFmpeg trim if needed), upload each MP4 to
@@ -59,7 +59,7 @@ DMCA_MUTE_THRESHOLD_DB = -60.0
 MAX_SHORT_DURATION_SECONDS = 58.9
 TRIM_TARGET_SECONDS = 58.5
 DEFAULT_TOP_CLIPS = 10
-DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+DEFAULT_GEMINI_MODEL = "gemini-helium"
 
 TWITCH_DOWNLOADER_API = "https://api.github.com/repos/lay295/TwitchDownloader/releases/latest"
 
@@ -671,7 +671,7 @@ def run_worker(
         concat_slices(clean_slices, highlight_path)
         shutil.rmtree(slices_dir, ignore_errors=True)
 
-        # 3. Boot local OpenShorts serve.py (T4 GPU + gemini-4-hydrogen + AUTO_LAYOUT=1).
+        # 3. Boot local OpenShorts serve.py (T4 GPU + gemini-helium + AUTO_LAYOUT=1).
         env = build_server_env(venv_python, OPENSHORTS_DIR, secrets, spec.gemini_model)
         server_proc = start_openshorts_server(venv_python, OPENSHORTS_DIR, env)
 

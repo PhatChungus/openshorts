@@ -48,7 +48,7 @@ Two invariants keep that chain from leaking:
 
 ## Daily-cap fallback to another Gemini model (`gemini_model.generate`)
 
-Every call on the pipeline's model (`gemini_model.name()`, Hydrogen) goes
+Every call on the pipeline's model (`gemini_model.name()`, Helium) goes
 through `gemini_model.generate`. A 429 whose quota id is per-day (or
 `limit: 0`, no quota on the key's tier) is answered by `GEMINI_FALLBACK_MODEL`
 (default `gemini-3.5-flash-lite`, `none` = off), and that process keeps using

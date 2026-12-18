@@ -2,7 +2,7 @@
 
 A strict two-part, zero-cost architecture:
 - **Oracle Cloud ARM64 control plane (`oracle_control/`)** — 1 core / 6 GB RAM running Hermes Agent connected to Discord. **Never downloads video files or runs FFmpeg.** Polls Twitch Helix, downloads chat replay JSON only, scores 15-second message + emote velocity buckets, picks up to **10 × 5-minute hype windows** (~50 min total), pushes `job_payload/job.json` to a private Kaggle dataset, and triggers the GPU batch.
-- **Headless Kaggle T4 x2 GPU worker (`kaggle_worker/`)** — Downloads only the 10 × 5-minute slices via `TwitchDownloaderCLI`, runs FFmpeg `volumedetect` DMCA-mute detection **on every slice before concatenating**, stream-copy concatenates clean slices into one highlight VOD, runs local OpenShorts (`serve.py`, `API_FRONT_WORKERS=0`, `AUTO_LAYOUT=1`, `GEMINI_MODEL=gemini-4-hydrogen`, T4 GPU Parakeet + NVENC), ranks clips by `virality_score` descending to select the **top 10 Shorts** (strictly `< 59s`), and uploads straight to Buffer (`tus` + GraphQL `createPost`) before deleting all temp files.
+- **Headless Kaggle T4 x2 GPU worker (`kaggle_worker/`)** — Downloads only the 10 × 5-minute slices via `TwitchDownloaderCLI`, runs FFmpeg `volumedetect` DMCA-mute detection **on every slice before concatenating**, stream-copy concatenates clean slices into one highlight VOD, runs local OpenShorts (`serve.py`, `API_FRONT_WORKERS=0`, `AUTO_LAYOUT=1`, `GEMINI_MODEL=gemini-helium`, T4 GPU Parakeet + NVENC), ranks clips by `virality_score` descending to select the **top 10 Shorts** (strictly `< 59s`), and uploads straight to Buffer (`tus` + GraphQL `createPost`) before deleting all temp files.
 
 ---
 

@@ -17,8 +17,8 @@ import weekly_vtuber_sync
 from kaggle_worker import worker
 
 
-def test_gemini_4_hydrogen_pricing_is_registered():
-    assert clip_selection.lookup_model_prices("gemini-4-hydrogen") == (1.50, 7.50)
+def test_gemini_helium_pricing_is_registered():
+    assert clip_selection.lookup_model_prices("gemini-helium") == (1.50, 7.50)
 
 
 def test_channels_config_defaults():
@@ -141,7 +141,7 @@ def test_templates_and_metadata_files_are_valid():
     job = json.loads((ROOT / "job_payload" / "job.json").read_text())
     spec = worker.JobSpec.from_dict(job)
     assert len(spec.windows) == 10
-    assert spec.gemini_model == "gemini-4-hydrogen"
+    assert spec.gemini_model == "gemini-helium"
 
     ds_meta = json.loads((ROOT / "job_payload" / "dataset-metadata.json").read_text())
     assert ds_meta["isPrivate"] is True

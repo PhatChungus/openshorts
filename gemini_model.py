@@ -19,7 +19,7 @@ import datetime
 import os
 import threading
 
-DEFAULT = "gemini-4-hydrogen"
+DEFAULT = "gemini-helium"
 DEFAULT_FALLBACK = "gemini-3.5-flash-lite"
 
 # Google resets the Gemini API's daily quotas at midnight Pacific time.
