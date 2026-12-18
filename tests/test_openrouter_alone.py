@@ -59,7 +59,7 @@ def test_job_env_without_gemini_points_the_backend_at_openrouter(monkeypatch):
     env = app_module.llm_job_env("openrouter", "", "typed-key", gemini=False)
     assert env["LLM_PROVIDER"] == "openai"
     assert env["LLM_BASE_URL"] == llm_route.OPENROUTER_BASE_URL
-    assert env["LLM_MODEL"] == "meta/muse-ember-1.1:free"
+    assert env["LLM_MODEL"] == "openrouter/free"
     assert env["LLM_API_KEY"] == "typed-key"
     assert "LLM_ROUTE_CLIPS" not in env
     # Still refused without an OpenRouter key, and never in the Cloud edition.
@@ -112,7 +112,7 @@ def test_the_job_process_calls_openrouter_with_its_key(monkeypatch):
     parsed, _ = llm_backend.generate_json("prompt", Pick)
     assert parsed == {"title": "t"}
     assert seen == {"url": "https://openrouter.ai/api/v1/chat/completions",
-                    "auth": "Bearer or-key", "model": "meta/muse-ember-1.1:free"}
+                    "auth": "Bearer or-key", "model": "openrouter/free"}
 
 
 def test_openrouter_chosen_without_its_key_runs_on_the_gemini_key(server):

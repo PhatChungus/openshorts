@@ -55,9 +55,9 @@ def test_routes_to_the_free_muse_ember_model_by_default(routed, monkeypatch):
     seen = _serve(monkeypatch, (200, _answer('{"title": "t", "score": 7}')))
     parsed, cost = llm_route.run("clips", "prompt", Pick, _gemini)
     assert parsed == {"title": "t", "score": 7}
-    assert cost["provider"] == "openrouter" and cost["model"] == "meta/muse-ember-1.1:free"
+    assert cost["provider"] == "openrouter" and cost["model"] == "openrouter/free"
     assert cost["total_cost"] == 0 and cost["price_estimated"] is False
-    assert seen[0]["model"] == "meta/muse-ember-1.1:free"
+    assert seen[0]["model"] == "openrouter/free"
     assert seen[0]["_url"] == "https://openrouter.ai/api/v1/chat/completions"
     assert seen[0]["_auth"] == "Bearer or-key"
     assert seen[0]["response_format"]["type"] == "json_schema"
@@ -86,7 +86,7 @@ def test_free_daily_limit_falls_back_and_rests_for_an_hour(routed, monkeypatch):
 
 
 def test_a_retired_free_model_goes_to_gemini(routed, monkeypatch):
-    _serve(monkeypatch, (404, {"error": {"message": "No endpoints found for meta/muse-ember-1.1:free"}}))
+    _serve(monkeypatch, (404, {"error": {"message": "No endpoints found for openrouter/free"}}))
     _, cost = llm_route.run("clips", "prompt", Pick, _gemini)
     assert cost["provider"] == "gemini" and cost["fallback_reason"] == "gone"
 
@@ -118,7 +118,7 @@ def test_job_env_for_openrouter(monkeypatch):
     monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
     env = app_module.llm_job_env("openrouter", "", "typed-key")
     assert env == {"LLM_ROUTE_CLIPS": "openrouter", "OPENROUTER_API_KEY": "typed-key",
-                   "OPENROUTER_MODEL": "meta/muse-ember-1.1:free"}
+                   "OPENROUTER_MODEL": "openrouter/free"}
     monkeypatch.setenv("OPENROUTER_API_KEY", "server-key")
     assert app_module.llm_job_env("OpenRouter", "openai/gpt-oss-20b:free", None)["OPENROUTER_API_KEY"] == "server-key"
     assert app_module.llm_job_env("gemini", "x", "k") == {}
