@@ -49,13 +49,17 @@ Two invariants keep that chain from leaking:
 ## Daily-cap fallback to another Gemini model (`gemini_model.generate`)
 
 Every call on the pipeline's model (`gemini_model.name()`, Helium) goes
-through `gemini_model.generate`. A 429 whose quota id is per-day (or
-`limit: 0`, no quota on the key's tier) is answered by `GEMINI_FALLBACK_MODEL`
-(default `gemini-3.5-flash-lite`, `none` = off), and that process keeps using
-it until Google's daily reset (midnight Pacific): Google counts each model's
-quota on its own. A per-minute 429 never switches models; it goes to the
-caller's usual retries. Stage overrides (`GEMINI_MODEL_EDITOR`,
-`GEMINI_MODEL_SAAS`, thumbnails, free tools) are called as they are.
+through `gemini_model.generate`, paced across all threads by `gemini_model.limiter`
+(`GEMINI_RPM`, default `6` requests/minute; `0` = unlimited). A 429 whose quota
+id is per-day (or `limit: 0`, no quota on the key's tier) steps through
+`GEMINI_FALLBACK_MODEL` (comma-separated, default
+`gemini-4-hydrogen,gemini-3.5-flash-lite`, `none` = off), and that process
+remembers each spent model until Google's daily reset (midnight Pacific): Google
+counts each model's quota on its own. A per-minute 429 or 503 overload never
+switches models; it holds the shared limiter for the server's retry delay (or
+10 s by default) and goes to the caller's usual retries. Stage overrides
+(`GEMINI_MODEL_EDITOR`, `GEMINI_MODEL_SAAS`, thumbnails, free tools) keep their
+own model.
 
 ## Silent footage: the vision fallback (`main.get_visual_clips`)
 

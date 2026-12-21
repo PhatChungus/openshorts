@@ -39,8 +39,10 @@ def _fresh_owner_cache():
 
 @pytest.fixture(autouse=True)
 def _no_llm_pacing(monkeypatch):
-    """OpenRouter calls are paced (llm_backend.limiter, 15 a minute): tests
-    that mock several calls would sleep 4 s between them. Tests of the pace
-    itself build their own RateLimiter or set LLM_RPM."""
+    """OpenRouter and Gemini calls are paced (llm_backend.limiter / gemini_model.limiter):
+    tests that mock several calls would sleep between them. Tests of the pace
+    itself build their own RateLimiter or set LLM_RPM / GEMINI_RPM."""
+    import gemini_model
     import llm_backend
     monkeypatch.setattr(llm_backend, "limiter", llm_backend.RateLimiter(sleep=lambda s: None))
+    monkeypatch.setattr(gemini_model, "limiter", gemini_model.RateLimiter(sleep=lambda s: None))

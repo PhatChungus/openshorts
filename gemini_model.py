@@ -6,21 +6,29 @@ nine modules, which is how they drifted apart).
 Image generation (``thumbnail``), search-grounded and stage-specific
 overrides (``GEMINI_MODEL_EDITOR``, ``GEMINI_MODEL_SAAS``) keep their own.
 
-Daily-cap fallback: Google counts each model's quota on its own, so when the
-pipeline's model says its *daily* quota is spent (a 429 whose quota id is a
+Daily-cap fallback chain: Google counts each model's quota on its own, so when
+the pipeline's model says its *daily* quota is spent (a 429 whose quota id is a
 per-day one, or a model with no quota at all on the key's tier), ``generate``
-answers the call with ``fallback()`` (``GEMINI_FALLBACK_MODEL``, default
-Gemini 3.5 Flash-Lite) and keeps using it in this process until Google's
-daily reset (midnight Pacific). A per-minute 429 is not a reason to switch:
-it propagates to the caller's usual wait-and-retry on the same model.
+steps through ``fallbacks()`` (``GEMINI_FALLBACK_MODEL``, default
+``gemini-4-hydrogen,gemini-3.5-flash-lite``) and remembers each spent model in
+this process until Google's daily reset (midnight Pacific). A per-minute 429 or
+503 overload is not a reason to switch models: it holds the shared rate limiter
+and propagates to the caller's usual wait-and-retry on the same model.
 ``GEMINI_FALLBACK_MODEL=none`` turns the fallback off.
+
+Per-minute pacing: ``GEMINI_RPM`` (default 6 requests/minute, 0 = unlimited)
+spaces Gemini calls across all threads of the process so parallel scoring
+batches do not burst and overload Google's free-tier RPM limits.
 """
 import datetime
 import os
+import re
 import threading
+import time
 
 DEFAULT = "gemini-helium"
-DEFAULT_FALLBACK = "gemini-3.5-flash-lite"
+DEFAULT_FALLBACK = "gemini-4-hydrogen,gemini-3.5-flash-lite"
+DEFAULT_RPM = 6.0  # 1 request every 10 s; keeps parallel batches from overloading
 
 # Google resets the Gemini API's daily quotas at midnight Pacific time.
 _RESET_TZ = "America/Los_Angeles"
@@ -29,18 +37,77 @@ _lock = threading.Lock()
 _spent_until = {}  # model -> epoch seconds when its daily quota comes back
 
 
+class RateLimiter:
+    """Spaces Gemini requests at least ``60 / rpm`` seconds apart across every
+    thread of the process. ``hold`` pushes the next slot out when the API
+    answers 429 (per-minute) or 503 (overloaded)."""
+
+    def __init__(self, clock=time.monotonic, sleep=time.sleep):
+        self._clock = clock
+        self._sleep = sleep
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def acquire(self, rpm: float) -> float:
+        if rpm <= 0:
+            return 0.0
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next)
+            self._next = start + 60.0 / rpm
+        wait = start - now
+        if wait > 0:
+            self._sleep(wait)
+        return wait
+
+    def hold(self, seconds: float) -> None:
+        if seconds and seconds > 0:
+            with self._lock:
+                self._next = max(self._next, self._clock() + float(seconds))
+
+
+limiter = RateLimiter()
+
+
 def name() -> str:
     return (os.environ.get("GEMINI_MODEL") or "").strip() or DEFAULT
 
 
-def fallback() -> str:
-    """The model that answers once ``name()`` has spent its daily quota, or
-    "" when the fallback is off (or would be the same model)."""
+def fallbacks() -> list[str]:
+    """Ordered backup models once ``name()`` spends its daily quota.
+
+    Reads comma-separated ``GEMINI_FALLBACK_MODEL`` (default:
+    ``gemini-4-hydrogen,gemini-3.5-flash-lite``). ``none``/``off``/``0``/``false``
+    disables fallback. Any entry equal to ``name()`` or duplicated is dropped.
+    """
     raw = os.environ.get("GEMINI_FALLBACK_MODEL")
-    model = DEFAULT_FALLBACK if raw is None else raw.strip()
-    if model.lower() in ("", "none", "off", "0", "false"):
-        return ""
-    return "" if model == name() else model
+    text = DEFAULT_FALLBACK if raw is None else raw.strip()
+    if text.lower() in ("", "none", "off", "0", "false"):
+        return []
+    primary = name()
+    out: list[str] = []
+    for part in text.split(","):
+        m = part.strip()
+        if m and m != primary and m not in out:
+            out.append(m)
+    return out
+
+
+def fallback() -> str:
+    """First backup model, or "" when fallback is off (backwards-compatible helper)."""
+    chain = fallbacks()
+    return chain[0] if chain else ""
+
+
+def requests_per_minute() -> float:
+    """``GEMINI_RPM`` if set (0 = no limit), else ``DEFAULT_RPM`` (6/min)."""
+    raw = (os.environ.get("GEMINI_RPM") or "").strip()
+    if not raw:
+        return DEFAULT_RPM
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return DEFAULT_RPM
 
 
 def is_daily_quota_error(exc) -> bool:
@@ -51,6 +118,28 @@ def is_daily_quota_error(exc) -> bool:
         return False
     low = msg.lower()
     return "perday" in low or "per day" in low or "limit: 0," in low or "limit: 0 " in low
+
+
+def is_overloaded_or_rpm_error(exc) -> bool:
+    """A transient per-minute 429 or 503 overload where all threads should pause."""
+    if is_daily_quota_error(exc):
+        return False
+    low = str(exc).lower()
+    return any(tok in low for tok in ("429", "resource_exhausted", "503", "unavailable", "overloaded"))
+
+
+def parse_retry_delay(exc, default: float = 10.0) -> float:
+    """Extract retry delay seconds from a Gemini 429/503 error, else ``default``."""
+    msg = str(exc)
+    m = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", msg, re.IGNORECASE)
+    if not m:
+        m = re.search(r"retry\s+in\s+(\d+(?:\.\d+)?)\s*s", msg, re.IGNORECASE)
+    if m:
+        try:
+            return min(120.0, max(1.0, float(m.group(1))))
+        except ValueError:
+            pass
+    return default
 
 
 def _next_reset(now=None) -> float:
@@ -89,18 +178,29 @@ def reset():
 
 
 def generate(client, *, model, **kwargs):
-    """``client.models.generate_content(model=model, **kwargs)``, with the
-    daily-cap fallback when ``model`` is the pipeline's model. Any other model
-    (an explicit stage override, an image model) is called as it is."""
-    backup = fallback() if model == name() else ""
-    if backup and is_spent(model):
-        return client.models.generate_content(model=backup, **kwargs)
-    try:
-        return client.models.generate_content(model=model, **kwargs)
-    except Exception as e:
-        if not backup or not is_daily_quota_error(e):
+    """``client.models.generate_content(model=model, **kwargs)``, with shared
+    RPM pacing and the daily-cap fallback chain when ``model`` is the pipeline's
+    model. Any other model (an explicit stage override, an image model) is
+    paced and called as it is."""
+    chain = [model, *fallbacks()] if model == name() else [model]
+    candidates = [m for m in chain if not is_spent(m)] or [chain[-1]]
+    rpm = requests_per_minute()
+
+    for idx, candidate in enumerate(candidates):
+        limiter.acquire(rpm)
+        try:
+            return client.models.generate_content(model=candidate, **kwargs)
+        except Exception as e:
+            has_next = idx + 1 < len(candidates)
+            if has_next and is_daily_quota_error(e):
+                mark_spent(candidate)
+                nxt = candidates[idx + 1]
+                print(
+                    f"⚠️ {candidate} has used its daily Gemini quota; switching to {nxt} "
+                    "until the quota resets (midnight Pacific).",
+                    flush=True,
+                )
+                continue
+            if is_overloaded_or_rpm_error(e):
+                limiter.hold(parse_retry_delay(e))
             raise
-        mark_spent(model)
-        print(f"⚠️ {model} has used its daily Gemini quota; switching to {backup} "
-              "until the quota resets (midnight Pacific).", flush=True)
-        return client.models.generate_content(model=backup, **kwargs)
