@@ -3127,7 +3127,8 @@ def _model_stage_call(client, model_name, prompt, schema):
         try:
             if use_local:
                 return llm_backend.generate_json(prompt, schema, model=model_name)
-            response = gemini_model.generate(client, model=model_name, contents=prompt, config=config)
+            response = gemini_model.generate(client, model=model_name, contents=prompt, config=config,
+                                             switch_when_busy=attempt == max_attempts)
             # Policy blocks are deterministic — retrying only burns quota and
             # time, and the user deserves the real reason instead of a generic
             # "empty response" (prod 23-jul: PROHIBITED_CONTENT on every try).
@@ -3156,7 +3157,10 @@ def _model_stage_call(client, model_name, prompt, schema):
                 # small model that skipped a required field this time.
                 'ConnectError', 'ReadTimeout', 'RemoteProtocolError', '502', '504',
                 'validation error'))
-            if attempt == max_attempts or not transient:
+            # A spent daily allowance is no transient: every retry fails too
+            # (and OpenRouter's says "per-day" in the same 429 as a busy model).
+            spent = '429' in msg and 'per-day' in msg
+            if attempt == max_attempts or not transient or spent:
                 raise
             if use_local:
                 wait = llm_backend.retry_wait(attempt, getattr(e, "retry_after", None))
@@ -3195,6 +3199,61 @@ def _run_stage_split(client, model_name, items, build_prompt, schema, key, costs
         print(f"   🚫 {label}: Gemini blocked a batch of {len(items)}; retrying as {mid} + {len(items) - mid}")
         return (_run_stage_split(client, model_name, items[:mid], build_prompt, schema, key, costs, label)
                 + _run_stage_split(client, model_name, items[mid:], build_prompt, schema, key, costs, label))
+
+
+# Scoring calls one job may make. Eight windows a call is one call per ~8 min
+# of video: a six-hour stream took 45, on its own nearly all of the 50 requests
+# a day a free OpenRouter key gets. A hosted model reads far more than eight
+# windows, so a long source gets bigger batches, not more of them.
+MAX_SCORE_CALLS = 12
+
+
+def score_batch_for(n_windows):
+    """``score_batch_size()``, grown on a hosted model (Gemini, OpenRouter) so a
+    long source stays within ``MAX_SCORE_CALLS``. A local server keeps its
+    size: its context is what sets it. So does an ``LLM_SCORE_BATCH`` pinned
+    for Gemini; OpenRouter's is the app's own starting size."""
+    size = score_batch_size()
+    if llm_backend.active():
+        if not llm_backend.is_openrouter():
+            return size
+    elif os.environ.get("LLM_SCORE_BATCH", "").strip():
+        return size
+    return max(size, -(-n_windows // MAX_SCORE_CALLS))
+
+
+def _run_batches(jobs, run, workers, label):
+    """``run(job) -> (items, costs)`` over every job, results in job order.
+
+    One batch that keeps failing costs its own stretch of the video, not the
+    whole job: a long source makes many calls, and hours of download and
+    transcription were thrown away when any one of them failed. Every batch
+    failing raises the first error. A policy block always propagates."""
+    def guarded(job):
+        try:
+            return run(job), None
+        except gemini_worker.GeminiBlockedError:
+            raise
+        except Exception as e:
+            return None, e
+
+    if workers > 1 and len(jobs) > 1:
+        with ThreadPoolExecutor(max_workers=min(workers, len(jobs))) as ex:
+            results = list(ex.map(guarded, jobs))
+    else:
+        results = [guarded(job) for job in jobs]
+    errors = [e for _, e in results if e is not None]
+    if errors and len(errors) == len(results):
+        raise errors[0]
+    if errors:
+        print(f"⚠️ {len(errors)} of {len(results)} {label} calls failed; going on "
+              f"without those parts of the video: {str(errors[0])[:200]}")
+    items, costs = [], []
+    for done, _ in results:
+        if done is not None:
+            items.extend(done[0])
+            costs.extend(done[1])
+    return items, costs
 
 
 def score_batch_size():
@@ -3268,7 +3327,7 @@ def get_viral_clips(transcript_result, video_duration, viewer_clips=None):
         # Local models usually run with a 4-8k context (Ollama defaults to
         # 4096 unless OLLAMA_CONTEXT_LENGTH says otherwise) and 8 windows of
         # transcript do not fit; a silently truncated prompt scores garbage.
-        SCORE_BATCH = score_batch_size()
+        SCORE_BATCH = score_batch_for(len(windows))
         # The batches only split the work: the prompt scores every window it
         # is given and the shortlist below is the global top `target`. Letting
         # each batch SELECT instead (the old "up to 3 per batch") capped the
@@ -3303,23 +3362,16 @@ def get_viral_clips(transcript_result, video_duration, viewer_clips=None):
             llm_workers = 2 if llm_backend.active() else 6
 
         batches = list(score_batches(windows, SCORE_BATCH))
-        if llm_workers > 1 and len(batches) > 1:
-            def _run_score_batch(batch):
-                local_costs = []
-                res = _run_stage_split(
-                    client, model_name, batch, _score_prompt,
-                    gemini_worker.ScoreResponse, "windows", local_costs, "score")
-                return res, local_costs
 
-            with ThreadPoolExecutor(max_workers=min(llm_workers, len(batches))) as ex:
-                for res, local_costs in ex.map(_run_score_batch, batches):
-                    scored.extend(res)
-                    costs.extend(local_costs)
-        else:
-            for batch in batches:
-                scored.extend(_run_stage_split(
-                    client, model_name, batch, _score_prompt,
-                    gemini_worker.ScoreResponse, "windows", costs, "score"))
+        def _run_score_batch(batch):
+            local_costs = []
+            res = _run_stage_split(
+                client, model_name, batch, _score_prompt,
+                gemini_worker.ScoreResponse, "windows", local_costs, "score")
+            return res, local_costs
+
+        if batches:
+            scored, costs = _run_batches(batches, _run_score_batch, llm_workers, "scoring")
 
         # Shortlist the top windows; scale with duration so long videos surface
         # more candidates without exploding the detail call.
@@ -3360,25 +3412,19 @@ def get_viral_clips(transcript_result, video_duration, viewer_clips=None):
 
         shorts = []
         detail_jobs = list(zip(groups, bands))
-        if llm_workers > 1 and len(detail_jobs) > 1:
-            def _run_detail_group(item):
-                group, (lo, hi) = item
-                local_costs = []
-                res = _run_stage_split(
-                    client, model_name, group,
-                    _detail_prompt_for(lo, hi),
-                    gemini_worker.DetailResponse, "shorts", local_costs, "detail")
-                return res, local_costs
 
-            with ThreadPoolExecutor(max_workers=min(llm_workers, len(detail_jobs))) as ex:
-                for res, local_costs in ex.map(_run_detail_group, detail_jobs):
-                    shorts.extend(res)
-                    costs.extend(local_costs)
-        else:
-            for group, (lo, hi) in detail_jobs:
-                shorts.extend(_run_stage_split(client, model_name, group,
-                                               _detail_prompt_for(lo, hi),
-                                               gemini_worker.DetailResponse, "shorts", costs, "detail"))
+        def _run_detail_group(item):
+            group, (lo, hi) = item
+            local_costs = []
+            res = _run_stage_split(
+                client, model_name, group, _detail_prompt_for(lo, hi),
+                gemini_worker.DetailResponse, "shorts", local_costs, "detail")
+            return res, local_costs
+
+        if detail_jobs:
+            shorts, detail_costs = _run_batches(
+                detail_jobs, _run_detail_group, llm_workers, "detail")
+            costs.extend(detail_costs)
         if len(groups) > 1:
             shorts.sort(key=lambda s: float(s.get("start") or 0))
 
@@ -3395,10 +3441,16 @@ def get_viral_clips(transcript_result, video_duration, viewer_clips=None):
                 missing = min_clips - len(shorts)
                 print(f"   Detail returned {len(shorts)} clip(s) of {min_clips}; "
                       f"asking the {len(spare)} unused window(s) for {missing} more.")
-                extra = _run_stage_split(
-                    client, model_name, spare,
-                    _detail_prompt_for(missing, max(missing, len(spare))),
-                    gemini_worker.DetailResponse, "shorts", costs, "detail-floor")
+                try:
+                    extra = _run_stage_split(
+                        client, model_name, spare,
+                        _detail_prompt_for(missing, max(missing, len(spare))),
+                        gemini_worker.DetailResponse, "shorts", costs, "detail-floor")
+                except Exception as e:
+                    if not shorts:
+                        raise
+                    print(f"⚠️ That call failed; keeping the clips already found: {str(e)[:200]}")
+                    extra = []
                 if extra:
                     shorts = sorted(shorts + extra,
                                     key=lambda s: float(s.get("start") or 0))

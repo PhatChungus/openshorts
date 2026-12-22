@@ -57,9 +57,21 @@ id is per-day (or `limit: 0`, no quota on the key's tier) steps through
 remembers each spent model until Google's daily reset (midnight Pacific): Google
 counts each model's quota on its own. A per-minute 429 or 503 overload never
 switches models; it holds the shared limiter for the server's retry delay (or
-10 s by default) and goes to the caller's usual retries. Stage overrides
+10 s by default) and goes to the caller's usual retries. Two exceptions: the
+last of those retries (`switch_when_busy`) may ask the next model, for that call
+only, and a model the key cannot see (404) is skipped like a spent one. Stage overrides
 (`GEMINI_MODEL_EDITOR`, `GEMINI_MODEL_SAAS`, thumbnails, free tools) keep their
 own model.
+
+## Long sources: few calls, and one may fail
+
+Scoring makes at most `MAX_SCORE_CALLS` (12) calls: past 96 windows (~1.6 h) the
+batches grow (`main.score_batch_for`), so a six-hour stream does not spend a free
+key's daily requests on scoring. A local server and an `LLM_SCORE_BATCH` pinned
+for Gemini keep their size. A scoring or detail call that still fails after its
+retries drops only its stretch of the video, with a log line
+(`main._run_batches`); the job fails when every call of a pass does. A spent
+daily allowance is not retried.
 
 ## Silent footage: the vision fallback (`main.get_visual_clips`)
 
@@ -130,8 +142,8 @@ answers whatever it does not. Without these variables nothing changes.
   can move to another release and price), the stage's pydantic schema as
   `json_schema` (a schemaless call asks for `json_object`), temperature 0.2,
   `XAI_TIMEOUT` (60 s). `x-grok-conv-id` is set per stage so calls sharing a
-  prompt prefix hit xAI's prompt cache. The score batch stays at 8 windows
-  (`score_batch_size` only shrinks it for the local backend).
+  prompt prefix hit xAI's prompt cache. The score batch starts at 8 windows
+  and grows on a long source (`score_batch_for`).
 - **Fallback**: an HTTP error, a timeout, a connection error, a credit or rate
   refusal (402/429), a body that is not a JSON object, JSON that fails the
   schema or a truncated answer sends the same prompt to the existing Gemini
@@ -233,5 +245,6 @@ whenever it does not.
   for an hour; the other reasons are xAI's. The ledger counts
   `openrouter_calls`/tokens/usd and jobs as `jobs_openrouter`; the cost is
   OpenRouter's own `usage.cost`.
-- **Batch**: 8 windows per scoring call, as for Gemini (`score_batch_size`).
+- **Batch**: 8 windows per scoring call, as for Gemini, more on a long source
+  (`score_batch_for`; the app's `LLM_SCORE_BATCH=8` is only the starting size).
 

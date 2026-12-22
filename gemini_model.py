@@ -13,7 +13,9 @@ steps through ``fallbacks()`` (``GEMINI_FALLBACK_MODEL``, default
 ``gemini-4-hydrogen,gemini-3.5-flash-lite``) and remembers each spent model in
 this process until Google's daily reset (midnight Pacific). A per-minute 429 or
 503 overload is not a reason to switch models: it holds the shared rate limiter
-and propagates to the caller's usual wait-and-retry on the same model.
+and propagates to the caller's usual wait-and-retry on the same model. Only a
+caller's last try (``switch_when_busy``) passes that one call to the next model.
+A model the key cannot see at all (404) is skipped like a spent one.
 ``GEMINI_FALLBACK_MODEL=none`` turns the fallback off.
 
 Per-minute pacing: ``GEMINI_RPM`` (default 6 requests/minute, 0 = unlimited)
@@ -171,17 +173,27 @@ def is_spent(model, now=None) -> bool:
         return True
 
 
+def is_missing_model_error(exc) -> bool:
+    """A 404: Google does not offer this model to this key. No wait fixes it."""
+    msg = str(exc)
+    return "404" in msg and "NOT_FOUND" in msg and "model" in msg.lower()
+
+
 def reset():
     """Forget every spent model (tests)."""
     with _lock:
         _spent_until.clear()
 
 
-def generate(client, *, model, **kwargs):
+def generate(client, *, model, switch_when_busy=False, **kwargs):
     """``client.models.generate_content(model=model, **kwargs)``, with shared
     RPM pacing and the daily-cap fallback chain when ``model`` is the pipeline's
     model. Any other model (an explicit stage override, an image model) is
-    paced and called as it is."""
+    paced and called as it is.
+
+    ``switch_when_busy``: for a caller's LAST try. A model still overloaded or
+    rate-limited after the caller's waits passes this one call to the next
+    model; nothing is remembered, the next call starts at ``model`` again."""
     chain = [model, *fallbacks()] if model == name() else [model]
     candidates = [m for m in chain if not is_spent(m)] or [chain[-1]]
     rpm = requests_per_minute()
@@ -200,6 +212,15 @@ def generate(client, *, model, **kwargs):
                     "until the quota resets (midnight Pacific).",
                     flush=True,
                 )
+                continue
+            if has_next and is_missing_model_error(e):
+                mark_spent(candidate)
+                print(f"⚠️ {candidate} is not available to this key; using "
+                      f"{candidates[idx + 1]} instead.", flush=True)
+                continue
+            if has_next and switch_when_busy and is_overloaded_or_rpm_error(e):
+                print(f"⚠️ {candidate} is still busy; asking {candidates[idx + 1]} "
+                      "for this call.", flush=True)
                 continue
             if is_overloaded_or_rpm_error(e):
                 limiter.hold(parse_retry_delay(e))
