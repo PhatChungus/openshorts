@@ -292,14 +292,17 @@ def _hf_offline():
     no effect. Patching both avoids per-file ETag round-trips on cached models
     without changing any model constructor signature.
     """
+    # Imported BEFORE the env var is set: the constant is read from it at import
+    # time, so importing after would save "offline" as the value to restore and
+    # leave the process offline for good. The online retry of the callers then
+    # failed too, and a machine with an empty cache (every new Colab VM) could
+    # never download its first model.
+    try:
+        import huggingface_hub.constants as hfc
+    except Exception:
+        hfc = None
     prev_env = os.environ.get("HF_HUB_OFFLINE")
     os.environ["HF_HUB_OFFLINE"] = "1"
-    hfc = sys.modules.get("huggingface_hub.constants")
-    if hfc is None:
-        try:
-            import huggingface_hub.constants as hfc
-        except Exception:
-            hfc = None
     prev_const = getattr(hfc, "HF_HUB_OFFLINE", None) if hfc is not None else None
     if hfc is not None:
         hfc.HF_HUB_OFFLINE = True
