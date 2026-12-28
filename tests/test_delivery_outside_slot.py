@@ -44,7 +44,7 @@ def env(tmp_path, monkeypatch):
                        ("_autopilot_job_finished", "autopilot"),
                        ("_notify_job_webhook", "webhook"), ("_record_job_alert", "alert"),
                        ("_track_proxy_usage", "proxy"), ("_notify_clips_ready", "email"),
-                       ("_notify_clip_activity", "activity")):
+                       ("_notify_clip_activity", "activity"), ("_zernio_deliver", "zernio")):
         monkeypatch.setattr(app_module, attr, fake(name))
     return root, calls, hooks
 

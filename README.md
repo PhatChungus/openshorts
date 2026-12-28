@@ -473,6 +473,7 @@ lives in [`examples/n8n/`](examples/n8n/).
 | `ELEVENLABS_API_KEY` | ElevenLabs — required for voiceover/dubbing |
 | `UPLOAD_POST_API_KEY` | Upload-Post — required, for social posting |
 | `OPENROUTER_API_KEY` | OpenRouter — optional, for the clip-picking model (Settings) |
+| `ZERNIO_API_KEY` | Zernio — optional, uploads finished clips to your YouTube channel as private (Settings, self-host) |
 
 ---
 

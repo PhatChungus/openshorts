@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 import app as app_module
 
 KEYS = {"UPLOAD_POST_API_KEY": "up-secret", "ELEVENLABS_API_KEY": "el-secret", "FAL_KEY": "fal-secret",
-        "OPENROUTER_API_KEY": "or-secret"}
+        "OPENROUTER_API_KEY": "or-secret", "ZERNIO_API_KEY": "zer-secret"}
 
 
 def _client():
@@ -17,7 +17,8 @@ def test_config_reports_server_keys_without_revealing_them(monkeypatch):
     for k, v in KEYS.items():
         monkeypatch.setenv(k, v)
     cfg = _client().get("/api/config").json()
-    assert cfg["serverKeys"] == {"uploadPost": True, "elevenLabs": True, "fal": True, "openRouter": True}
+    assert cfg["serverKeys"] == {"uploadPost": True, "elevenLabs": True, "fal": True, "openRouter": True,
+                                 "zernio": True}
     for v in KEYS.values():
         assert v not in str(cfg)
 
@@ -26,7 +27,8 @@ def test_config_with_no_or_blank_server_keys(monkeypatch):
     for k in KEYS:
         monkeypatch.setenv(k, "  ")
     assert _client().get("/api/config").json()["serverKeys"] == {
-        "uploadPost": False, "elevenLabs": False, "fal": False, "openRouter": False}
+        "uploadPost": False, "elevenLabs": False, "fal": False, "openRouter": False,
+        "zernio": False}
 
 
 def test_self_host_key_is_never_used_by_the_cloud_edition(monkeypatch):

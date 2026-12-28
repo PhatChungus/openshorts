@@ -8,6 +8,8 @@ import ProcessingAnimation from './components/ProcessingAnimation';
 import { clipProgress, FREE_CLIPS_PER_VIDEO, FREE_CLIPS_QUIET, MAX_CLIPS_PER_VIDEO } from './lib/clipProgress';
 // import Gallery from './components/Gallery';
 import ThumbnailStudio from './components/ThumbnailStudio';
+import ZernioCard from './components/ZernioCard';
+import ZernioUploads from './components/ZernioUploads';
 import SaaShortsTab from './components/SaaShortsTab';
 import UGCGallery from './components/UGCGallery';
 import ScheduleWeekModal from './components/ScheduleWeekModal';
@@ -356,6 +358,15 @@ function App() {
     return stored ? decrypt(stored) : '';
   });
   const [openRouterModel, setOpenRouterModel] = useState(() => localStorage.getItem('openRouterModel_v1') || '');
+
+  // Self-host: finished clips to the user's YouTube channel, as private, through
+  // their Zernio account (zernio.py on the server).
+  const [zernioKey, setZernioKey] = useState(() => {
+    const stored = localStorage.getItem('zernioKey_v1');
+    return stored ? decrypt(stored) : '';
+  });
+  const [zernioAccount, setZernioAccount] = useState(() => localStorage.getItem('zernioAccount_v1') || '');
+  const [zernioAuto, setZernioAuto] = useState(() => localStorage.getItem('zernioAuto_v1') !== '0');
 
   const [uploadUserId, setUploadUserId] = useState(() => localStorage.getItem('uploadUserId') || '');
   const [userProfiles, setUserProfiles] = useState([]); // List of {username, connected: []}
@@ -873,6 +884,13 @@ function App() {
   }, [llmProvider, openRouterKey, openRouterModel]);
 
   useEffect(() => {
+    if (zernioKey) localStorage.setItem('zernioKey_v1', encrypt(zernioKey));
+    else localStorage.removeItem('zernioKey_v1');
+    localStorage.setItem('zernioAccount_v1', zernioAccount);
+    localStorage.setItem('zernioAuto_v1', zernioAuto ? '1' : '0');
+  }, [zernioKey, zernioAccount, zernioAuto]);
+
+  useEffect(() => {
     if ((uploadPostKey || isManaged || serverKeys.uploadPost) && userProfiles.length === 0) {
       fetchUserProfiles({ silent: true });
     }
@@ -1054,6 +1072,7 @@ function App() {
   // OpenRouter with a key can run a job on its own (no Gemini key): the server
   // then sends the clip passes there with nothing to fall back on.
   const openRouterReady = !billingEnabled && llmProvider === 'openrouter' && (!!openRouterKey || !!serverKeys.openRouter);
+  const zernioReady = !billingEnabled && (!!zernioKey || !!serverKeys.zernio);
   const geminiOk = !!apiKey || !!localLlm || serverGeminiKey || openRouterReady;
   const uploadPostOk = !!uploadPostKey || uploadPostOptional || serverKeys.uploadPost;
   const keysMissing = !billingEnabled && (!geminiOk || !uploadPostOk);
@@ -1319,6 +1338,8 @@ function App() {
       const useOpenRouter = !billingEnabled && llmProvider === 'openrouter'
         && (!!openRouterKey || !!serverKeys.openRouter);
       if (useOpenRouter && openRouterKey) headers['X-OpenRouter-Key'] = openRouterKey;
+      const useZernio = zernioReady && zernioAuto;
+      if (useZernio && zernioKey) headers['X-Zernio-Key'] = zernioKey;
 
       // Advanced generation controls: only sent when the user set them, so the
       // default request stays byte-identical to the pre-feature one.
@@ -1340,6 +1361,8 @@ function App() {
         source_end: data.sourceEnd ?? null,
         llm_provider: useOpenRouter ? 'openrouter' : null,
         llm_model: useOpenRouter && openRouterModel ? openRouterModel : null,
+        zernio_upload: useZernio ? '1' : null,
+        zernio_account_id: useZernio && zernioAccount ? zernioAccount : null,
       };
 
       if (data.type === 'url') {
@@ -2078,6 +2101,17 @@ function App() {
                 </div>
               </div>
 
+              {!billingEnabled && (
+                <ZernioCard
+                  zernioKey={zernioKey}
+                  onKeyChange={setZernioKey}
+                  serverKey={serverKeys.zernio}
+                  account={zernioAccount}
+                  onAccountChange={setZernioAccount}
+                  auto={zernioAuto}
+                  onAutoChange={setZernioAuto}
+                />
+              )}
                 </>
               )}
 
@@ -2760,6 +2794,9 @@ function App() {
                           <X size={14} />
                         </button>
                       </div>
+                    )}
+                    {zernioReady && status === 'complete' && jobId && (
+                      <ZernioUploads jobId={jobId} zernioKey={zernioKey} account={zernioAccount} />
                     )}
                     {/* Self-host only: cloud archives clips to the video library,
                         here they really are gone once the retention sweep runs. */}

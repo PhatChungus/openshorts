@@ -35,7 +35,7 @@ const AuthContext = createContext(null);
 // eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
 
-const NO_SERVER_KEYS = { uploadPost: false, elevenLabs: false, fal: false, openRouter: false };
+const NO_SERVER_KEYS = { uploadPost: false, elevenLabs: false, fal: false, openRouter: false, zernio: false };
 // Self-host: the keys the server holds itself (a .env, Colab Secrets). The API
 // uses them when a request carries none, so a feature counts as configured
 // with either. Never the keys, only yes/no; all false outside the provider.
@@ -238,6 +238,7 @@ export function AuthProvider({ children }) {
       elevenLabs: !!config.serverKeys?.elevenLabs,
       fal: !!config.serverKeys?.fal,
       openRouter: !!config.serverKeys?.openRouter,
+      zernio: !!config.serverKeys?.zernio,
     },
     openRouterModel: config.openRouterModel || null,
     googleAuthEnabled: config.googleAuthEnabled,

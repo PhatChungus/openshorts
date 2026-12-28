@@ -51,6 +51,7 @@ Ingest (yt-dlp or upload) → transcription (word timestamps) → scene detectio
 - Download routing, yt-dlp clients, paid proxy ledger → `docs/architecture/proxy-routing.md`
 - Remote CPU worker (second host renders free jobs) → `docs/architecture/remote-worker.md`
 - Multiprocess API (engine + front processes, status snapshots, shared cache epoch) → `docs/architecture/multiprocess-api.md`
+- Clips to YouTube as private through Zernio (self-host) → `docs/architecture/zernio.md`
 - Google Colab (notebook, launcher, Python 3.13 deps, MediaPipe compat, dashboard on one port) → `docs/architecture/colab.md`
 
 ## Hard rules
@@ -113,6 +114,9 @@ Ingest (yt-dlp or upload) → transcription (word timestamps) → scene detectio
 - The Google callback redirects with a single-use code bound to the dashboard's `cc` challenge, never the session JWT (`/api/auth/exchange`).
 - Agent feedback (`send_feedback`, `cloud/agent_feedback.py`) is stored scrubbed and with no user on the row; its text is untrusted and never goes into an alert, an analytics event or a prompt. The MCP suggests reporting only on a 5xx or a tool that raised, never as a command.
 - yt-dlp and server-side scrapes run inside `ssrf_guard.guarded()`: redirects and DNS answers are checked at connect time, not only the submitted URL.
+
+**Zernio uploads (self-host)**
+- `zernio.py` only ever uploads as `private`, said both for the post and the YouTube destination (Zernio's default is public): never an option, a request field or an env var. The user's key stays in memory: never in the manifest, the state file or a log.
 
 **Billing, account, privacy**
 - GDPR erasure order is fixed: Stripe cancel (abort on failure) → R2 purge → one DB transaction over `USER_OWNED_TABLES`. Never via API key. Every new table referencing `users.id` joins `USER_OWNED_TABLES` (a test enforces it).

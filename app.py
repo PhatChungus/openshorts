@@ -112,6 +112,7 @@ CHILD_ENV_DENYLIST = frozenset({
     "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
     "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
     "OPENPANEL_CLIENT_SECRET", "ELEVENLABS_API_KEY", "FAL_KEY",
+    "ZERNIO_API_KEY",
     "REMOTE_WORKER_TOKEN",
 })
 
@@ -166,6 +167,23 @@ def llm_job_env(provider, model, header_key, gemini=True):
                 "LLM_MODEL": model, "LLM_API_KEY": key, "LLM_SCORE_BATCH": "8",
                 "LLM_TIMEOUT": "180"}
     return {"LLM_ROUTE_CLIPS": "openrouter", "OPENROUTER_API_KEY": key, "OPENROUTER_MODEL": model}
+
+
+def zernio_choice(wanted, account_id, header_key):
+    """A job's "upload the clips to YouTube as private" (zernio.py):
+    ``{"key", "account_id"}``, or None when it was not asked for. Self-host
+    only; the Cloud edition ignores it."""
+    if BILLING_ENABLED or str(wanted or "").strip().lower() not in ("1", "true", "yes"):
+        return None
+    key = str(header_key or "").strip() or self_host_key("ZERNIO_API_KEY")
+    if not key:
+        raise HTTPException(status_code=400, detail=(
+            "No Zernio key: add one in Settings (or ZERNIO_API_KEY on the server), "
+            "or turn the automatic YouTube upload off."))
+    account = str(account_id or "").strip()
+    if account and not zernio.ACCOUNT_ID_RE.match(account):
+        raise HTTPException(status_code=400, detail="zernio_account_id is not an account id")
+    return {"key": key, "account_id": account or None}
 
 
 def child_env(base=None):
@@ -2533,7 +2551,8 @@ def _install_drain_signal_handler():
 def _write_resume_manifest(job_id, cmd, priority, user_id, reservation_id, watermark,
                            webhook_url=None, webhook_secret=None, base_url=None,
                            partial=None, source_cap_minutes=None, skip_statics=False,
-                           via_api_key=False, lane=None, submitted_at=None, topup=False):
+                           via_api_key=False, lane=None, submitted_at=None, topup=False,
+                           zernio_account=None):
     try:
         path = os.path.join(OUTPUT_DIR, job_id, _RESUME_FILE)
         # Atomic like every manifest write: the other instance reads them.
@@ -2563,6 +2582,9 @@ def _write_resume_manifest(job_id, cmd, priority, user_id, reservation_id, water
                 "lane": lane or _queue_mode.NORMAL,
                 "submitted_at": submitted_at,
                 "topup": bool(topup),
+                # Which channel its clips go to ("" = the only one). Never the
+                # Zernio key: a resumed job uses the server's, if it has one.
+                "zernio_account": zernio_account,
         })
     except Exception as e:
         print(f"⚠️ Could not write resume manifest for {job_id}: {e}")
@@ -2751,6 +2773,9 @@ def _register_resumed(picked) -> int:
             'base_url': m.get("base_url"),
             'via_api_key': bool(m.get("via_api_key")),
             'topup': bool(m.get("topup")),
+            'zernio': ({"key": self_host_key("ZERNIO_API_KEY"),
+                        "account_id": m["zernio_account"] or None}
+                       if m.get("zernio_account") is not None and not BILLING_ENABLED else None),
             # It ran before (drain-cut, or an instance that died): its expiry
             # clock and its newest-first place count from that run.
             'last_run': float(m.get("run_started") or m.get("heartbeat") or 0) or None,
@@ -3700,6 +3725,9 @@ _DELIVERY_STEPS = (
     ("email", lambda jid, job: _notify_clips_ready(jid)),
     # Telegram pulse for a paid user's clips.
     ("activity", lambda jid, job: _notify_clip_activity(jid)),
+    # Self-host: the clips to the user's YouTube channel, private. Last: it
+    # takes minutes, and nobody else should wait for it.
+    ("zernio", lambda jid, job: _zernio_deliver(jid, job)),
 )
 _DELIVERY_VISIBLE_AFTER = "unmark"
 
@@ -6154,6 +6182,7 @@ async def get_config(response: Response):
             "elevenLabs": bool(self_host_key("ELEVENLABS_API_KEY")),
             "fal": bool(self_host_key("FAL_KEY")),
             "openRouter": bool(self_host_key("OPENROUTER_API_KEY")),
+            "zernio": bool(self_host_key("ZERNIO_API_KEY")),
         },
         # Self-host only: the OpenRouter model a job uses when it asks for
         # OpenRouter without naming one (OPENROUTER_MODEL or the built-in).
@@ -6569,6 +6598,8 @@ async def process_endpoint(
     source_end: Optional[str] = Form(None),
     llm_provider: Optional[str] = Form(None),
     llm_model: Optional[str] = Form(None),
+    zernio_upload: Optional[str] = Form(None),
+    zernio_account_id: Optional[str] = Form(None),
 ):
     api_key = await resolve_gemini(request)
     # Self-host with an OpenAI-compatible server configured (or OpenRouter
@@ -6611,9 +6642,13 @@ async def process_endpoint(
         source_end = body.get("source_end")
         llm_provider = body.get("llm_provider")
         llm_model = body.get("llm_model")
+        zernio_upload = body.get("zernio_upload")
+        zernio_account_id = body.get("zernio_account_id")
 
     # The text model for the clip passes: refused here, before anything is
     # written, when OpenRouter is asked for without a key or a usable model id.
+    zernio_job = zernio_choice(zernio_upload, zernio_account_id,
+                               request.headers.get("X-Zernio-Key"))
     llm_env = llm_job_env(llm_provider, llm_model, request.headers.get("X-OpenRouter-Key"),
                           gemini=bool(api_key))
     if not gemini_optional and "LLM_BASE_URL" not in llm_env:
@@ -6944,6 +6979,8 @@ async def process_endpoint(
         'submitted_at': _arrival_now(),
         # A free-plan job paid with top-up minutes queues with the paid plans.
         'topup': bool(getattr(request.state, "queue_topup", False)),
+        # {"key", "account_id"} or None; the key lives only here, in memory.
+        'zernio': zernio_job,
     }
     _end_job_dir(job_id)  # `jobs` keeps it live now
 
@@ -6966,7 +7003,9 @@ async def process_endpoint(
                            source_cap_minutes=source_cap, skip_statics=skip_statics,
                            via_api_key=jobs[job_id]['via_api_key'],
                            lane=jobs[job_id]['lane'], submitted_at=jobs[job_id]['submitted_at'],
-                           topup=jobs[job_id]['topup'])
+                           topup=jobs[job_id]['topup'],
+                           zernio_account=((zernio_job["account_id"] or "")
+                                           if zernio_job else None))
 
     _enqueue_job(job_id, priority)
     if _saturation_on():
@@ -9811,6 +9850,7 @@ def _post_video_blocking(url, headers, data, file_path, filename, timeout):
 
 
 import social_platforms
+import zernio
 from social_platforms import YOUTUBE_TITLE_MAX, youtube_title  # noqa: F401  (re-exported)
 
 
@@ -10180,6 +10220,97 @@ async def get_social_user(request: Request):
             
         except Exception as e:
              raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Clips to YouTube as private, through the user's Zernio (self-host) ---
+
+_zernio_active: set = set()    # jobs being uploaded right now, one run at a time
+_zernio_tasks: set = set()     # keeps the button's background runs alive
+
+
+def _zernio_self_host():
+    if BILLING_ENABLED:
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+async def _zernio_run(job_id, job, key, account_id):
+    """Upload the job's clips that are not on the channel yet."""
+    if job_id in _zernio_active:
+        return
+    _zernio_active.add(job_id)
+    try:
+        job_dir = os.path.join(OUTPUT_DIR, job_id)
+        clips = [(c, os.path.join(job_dir, os.path.basename(c.get('video_url') or 'none')))
+                 for c in (job.get('result') or {}).get('clips') or []]
+        await zernio.upload_job(job_dir, job_id, clips, key, account_id)
+    finally:
+        _zernio_active.discard(job_id)
+
+
+async def _zernio_deliver(job_id, job):
+    choice = job.get('zernio')
+    if not choice or job.get('status') != 'completed':
+        return
+    if not choice.get("key"):
+        print(f"📺 [zernio] {job_id}: the server restarted and has no Zernio key; "
+              "upload from the results page.")
+        return
+    await _zernio_run(job_id, job, choice["key"], choice.get("account_id"))
+
+
+async def _zernio_job(job_id, request):
+    _zernio_self_host()
+    if not _JOB_ID_RE.match(job_id or ""):
+        raise HTTPException(status_code=404, detail="Job not found")
+    await _ensure_job_files(job_id, request)
+    job = jobs.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job
+
+
+@app.get("/api/zernio/accounts")
+async def zernio_accounts(request: Request):
+    """The YouTube channels connected in the user's Zernio account."""
+    _zernio_self_host()
+    key = (request.headers.get("X-Zernio-Key") or "").strip() or self_host_key("ZERNIO_API_KEY")
+    if not key:
+        raise HTTPException(status_code=400, detail="Missing Zernio API key")
+    try:
+        return {"accounts": await zernio.youtube_accounts(key)}
+    except zernio.ZernioError as e:
+        # Never the upstream's own status: a 402 here means our quota wall.
+        raise HTTPException(status_code=400 if e.fatal else 502, detail=str(e))
+
+
+@app.get("/api/zernio/status/{job_id}")
+async def zernio_status(job_id: str, request: Request):
+    job = await _zernio_job(job_id, request)
+    total = len((job.get('result') or {}).get('clips') or [])
+    queued = (bool((job.get('zernio') or {}).get("key")) and job.get('status') == 'completed'
+              and job_id in _delivering_jobs and "zernio" not in (job.get('delivered') or ()))
+    return {"active": job_id in _zernio_active or queued,
+            **zernio.public_state(os.path.join(OUTPUT_DIR, job_id), total)}
+
+
+class ZernioUploadRequest(BaseModel):
+    account_id: Optional[str] = None
+
+
+@app.post("/api/zernio/upload/{job_id}")
+async def zernio_upload_job(job_id: str, req: ZernioUploadRequest, request: Request):
+    """Upload (or go on uploading) a finished job's clips, as private."""
+    job = await _zernio_job(job_id, request)
+    choice = zernio_choice("1", req.account_id, request.headers.get("X-Zernio-Key"))
+    if job.get('status') != 'completed' or not (job.get('result') or {}).get('clips'):
+        raise HTTPException(status_code=409, detail="This video has no finished clips yet")
+    if job_id not in _zernio_active:
+        task = asyncio.create_task(
+            _zernio_run(job_id, job, choice["key"], choice["account_id"]))
+        _zernio_tasks.add(task)
+        task.add_done_callback(_zernio_tasks.discard)
+        await asyncio.sleep(0)      # it has marked itself active
+    return {"started": True}
 
 
 # --- Social analytics (thin proxies over Upload-Post) ---
