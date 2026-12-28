@@ -66,7 +66,7 @@ load_dotenv()
 ASPECT_RATIO = 9 / 16
 
 GEMINI_PROMPT_TEMPLATE = """
-You are a senior short-form video editor. Read the ENTIRE transcript and word-level timestamps to choose the 3–15 MOST VIRAL moments for TikTok/IG Reels/YouTube Shorts. Each clip must be between 15 and 60 seconds long.
+You are a senior short-form video editor. Read the ENTIRE transcript and word-level timestamps to choose the 3–10 MOST VIRAL moments for TikTok/IG Reels/YouTube Shorts. Each clip must be between 15 and 60 seconds long.
 
 ⚠️ FFMPEG TIME CONTRACT — STRICT REQUIREMENTS:
 - Return timestamps in ABSOLUTE SECONDS from the start of the video (usable in: ffmpeg -ss <start> -to <end> -i <input> ...).
@@ -3676,7 +3676,7 @@ def get_visual_clips(video_path, video_duration, language="en", viewer_clips=Non
     model_name = gemini_model.name()
 
     # The vision path has no scoring windows to derive a count from, so the
-    # env targets (user request) apply directly over the classic 3-15.
+    # env targets (user request) apply directly over the classic 3-10.
     def _env_int(name, default):
         try:
             return max(1, int(os.environ.get(name, "")))
@@ -3684,7 +3684,7 @@ def get_visual_clips(video_path, video_duration, language="en", viewer_clips=Non
             return default
     cap = max_clips_per_job()
     v_min_clips = min(cap, _env_int("CLIP_TARGET_MIN", 3))
-    v_max_clips = min(cap, max(v_min_clips, _env_int("CLIP_TARGET_MAX", 15)))
+    v_max_clips = min(cap, max(v_min_clips, _env_int("CLIP_TARGET_MAX", 10)))
     v_min_secs, v_max_secs = clip_duration_bounds()
 
     segments = vision_segments(video_duration, VISION_SEGMENT_SECONDS, VISION_MAX_SEGMENTS)

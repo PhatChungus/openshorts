@@ -99,8 +99,8 @@ def validate_config(config):
 
     if cfg.get("target_clips") not in (None, ""):
         n = int(cfg["target_clips"])
-        if not (1 <= n <= 15):
-            raise ValueError("target_clips must be between 1 and 15")
+        if not (1 <= n <= 10):
+            raise ValueError("target_clips must be between 1 and 10")
         cfg["target_clips"] = n
     else:
         cfg["target_clips"] = None

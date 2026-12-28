@@ -110,7 +110,7 @@ class JobSpec:
             vod_url=str(raw.get("vod_url") or f"https://www.twitch.tv/videos/{vod_id}").strip(),
             vod_title=str(raw.get("vod_title") or "").strip(),
             windows=windows,
-            target_clips=max(1, min(15, int(raw.get("target_clips") or DEFAULT_TOP_CLIPS))),
+            target_clips=max(1, min(10, int(raw.get("target_clips") or DEFAULT_TOP_CLIPS))),
             gemini_model=str(raw.get("gemini_model") or DEFAULT_GEMINI_MODEL).strip(),
             auto_hook=bool(raw.get("auto_hook", False)),
             auto_hook_style=str(raw.get("auto_hook_style") or "pill").strip(),
@@ -478,7 +478,7 @@ def enforce_under_59s(media_path: Path) -> tuple[float, bool]:
 
 def submit_to_openshorts(video_path: Path, spec: JobSpec) -> str:
     """Submit highlight VOD to local OpenShorts /api/process via streaming curl multipart."""
-    ask_clips = min(15, max(spec.target_clips, spec.target_clips + 2))
+    ask_clips = min(10, max(spec.target_clips, spec.target_clips + 2))
     cmd = [
         "curl", "-sS", "-f", "-X", "POST", f"{API_BASE}/api/process",
         "-F", f"file=@{video_path}",

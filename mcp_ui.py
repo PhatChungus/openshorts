@@ -1,6 +1,6 @@
 """MCP Apps surface: an embedded clip picker for UI-capable MCP clients.
 
-The pipeline returns 3-15 clips per job; choosing which ones to publish by
+The pipeline returns 3-10 clips per job; choosing which ones to publish by
 looking at them beats reading titles out of JSON. Clients that support the MCP
 Apps extension (ChatGPT apps, mcp-ui hosts, Claude) render the HTML below in a
 sandboxed iframe; every other client ignores it and keeps working from the

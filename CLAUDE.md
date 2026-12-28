@@ -40,7 +40,7 @@ Ingest (yt-dlp or upload) → transcription (word timestamps) → scene detectio
 
 - SEO pages, free tools, attribution → `docs/architecture/seo-and-tools.md`
 - Layout picker, reframing modes, hook grounding → `docs/architecture/layouts-and-reframing.md`
-- Clip count (cap 15), silent-footage fallback, local LLM, xAI / OpenRouter routing with Gemini fallback and its spending guard → `docs/architecture/clip-selection.md`
+- Clip count (cap 10), silent-footage fallback, local LLM, xAI / OpenRouter routing with Gemini fallback and its spending guard → `docs/architecture/clip-selection.md`
 - Thumbnail Studio → `docs/architecture/thumbnails.md`
 - Pro mode (talking-head re-edit, per-clip switch) → `docs/architecture/pro-mode.md`
 - API endpoints, API keys, MCP, OAuth, webhooks → `docs/architecture/agent-access.md`

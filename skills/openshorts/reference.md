@@ -49,7 +49,7 @@ a `file` part to upload a local video instead):
 `acknowledged: true` is the rights attestation and is required. `layouts`
 accepts a JSON list or a comma separated string of `auto`, `split`,
 `screencast`, `speaker_cut`, `punch_in`. `output_format` is one of `auto`,
-`vertical`, `horizontal`, `square`. `target_clips` is 1 to 15;
+`vertical`, `horizontal`, `square`. `target_clips` is 1 to 10;
 `clip_min_seconds` 5 to 175; `clip_max_seconds` 10 to 180 and at least 5 above
 the minimum.
 

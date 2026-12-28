@@ -38,7 +38,7 @@ const S = {
 }
 
 const FEATURES = [
-  ['AI viral moment detection', 'Google Gemini Helium scores the transcript and scene data to find the 3 to 15 strongest moments, so there is no manual scrubbing.'],
+  ['AI viral moment detection', 'Google Gemini Helium scores the transcript and scene data to find the 3 to 10 strongest moments, so there is no manual scrubbing.'],
   ['Smart 9:16 vertical cropping', 'Dual-mode reframing with MediaPipe face tracking and a YOLOv8 fallback, stabilised so the camera holds still instead of swinging.'],
   ['Word-level automatic subtitles', 'faster-whisper produces a timestamp for every word, and the subtitles are burned in with FFmpeg.'],
   ['AI voice dubbing in 30+ languages', 'With your own ElevenLabs key, in the cloud or self-hosted: the audio is translated keeping the speaker\'s voice, then re-transcribed so subtitles match.'],
@@ -55,7 +55,7 @@ const FEATURES = [
 
 const STEPS = [
   ['Upload a long-form video', 'Any video you own: podcasts, webinars, livestreams, interviews, or a YouTube link.'],
-  ['AI finds the best moments', 'Gemini Helium returns 3 to 15 candidate clips of 15 to 60 seconds each.'],
+  ['AI finds the best moments', 'Gemini Helium returns 3 to 10 candidate clips of 15 to 60 seconds each.'],
   ['Smart cropping to vertical 9:16', 'Face-tracked reframing keeps the subject centred without the camera swinging.'],
   ['Subtitles, hooks and effects', 'Word-level subtitles, an AI hook overlay, optional effects and dubbing into 30+ languages with your own ElevenLabs key.'],
   ['Download or post directly', 'Export the clips or publish straight to TikTok, Instagram Reels and YouTube Shorts.'],
@@ -80,7 +80,7 @@ const FAQ = [
   ],
   [
     'How many clips do I get from one video?',
-    'From 3 for a short video to 6 to 12 for half an hour, and more for a longer one: at least one clip for every five minutes, up to 15 per video. Each is 15 to 60 seconds long. The AI scores every moment of the video and keeps the ones that hold up as standalone clips, so the number depends on the source, not on a fixed quota.',
+    'From 3 for a short video to 6 to 10 for half an hour, and more for a longer one: at least one clip for every five minutes, up to 10 per video. Each is 15 to 60 seconds long. The AI scores every moment of the video and keeps the ones that hold up as standalone clips, so the number depends on the source, not on a fixed quota.',
   ],
   [
     'Can I clip someone else\'s YouTube video?',
@@ -173,7 +173,7 @@ ${NAV_SCRIPT}
 <section style="${S.section};padding-top:4rem"><div style="${S.wrap}">
   <p style="${S.eyebrow}">Free AI clip generator &middot; open source</p>
   <h1 style="${S.h1}">Free AI clip maker: long video in, viral shorts out</h1>
-  <p style="${S.p};max-width:44rem;font-size:1.05rem">Paste a YouTube link or upload a podcast, stream or interview. The AI picks the 3 to 15 moments worth posting, reframes them to 9:16 around the people talking, and burns in the captions, ready for TikTok, Reels and Shorts in minutes. Prefer to run it yourself? It is <a href="/free-ai-clip-generator" style="${S.a}">free and open source</a>. Claude, ChatGPT and n8n can drive it too, over <a href="/mcp" style="${S.a}">MCP</a>.</p>
+  <p style="${S.p};max-width:44rem;font-size:1.05rem">Paste a YouTube link or upload a podcast, stream or interview. The AI picks the 3 to 10 moments worth posting, reframes them to 9:16 around the people talking, and burns in the captions, ready for TikTok, Reels and Shorts in minutes. Prefer to run it yourself? It is <a href="/free-ai-clip-generator" style="${S.a}">free and open source</a>. Claude, ChatGPT and n8n can drive it too, over <a href="/mcp" style="${S.a}">MCP</a>.</p>
   ${HERO_FORM}
   <p style="${S.muted};max-width:44rem">238,000+ accounts created &middot; 86,500+ videos clipped &middot; 23,900+ hours of video processed &middot; 9.9k GitHub stars.</p>
   <p style="${S.muted};max-width:44rem"><strong style="color:oklch(75% 0.11 150)">No credit card required.</strong> Your first video is free up to 60 minutes, then 20 free minutes every month, and each video gives its 2 to 4 best clips. Paid plans from $12/month without a watermark and with every clip of the video. Prefer to run it yourself? <a style="${S.a}" href="https://github.com/mutonby/openshorts" rel="noopener">Self-host free on GitHub</a>.</p>

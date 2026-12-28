@@ -641,7 +641,7 @@ const HOWTO_FAQ = [
   },
   {
     q: 'How do I take a clip from a YouTube video for TikTok or Shorts?',
-    a: 'Cut the segment, then reframe it from 16:9 to 9:16 and add captions. You can do it by hand with an editor or ffmpeg, or paste the link into an AI clipper like OpenShorts, which picks 3 to 15 moments of 15 to 60 seconds, reframes them with face tracking and burns in word-level subtitles.',
+    a: 'Cut the segment, then reframe it from 16:9 to 9:16 and add captions. You can do it by hand with an editor or ffmpeg, or paste the link into an AI clipper like OpenShorts, which picks 3 to 10 moments of 15 to 60 seconds, reframes them with face tracking and burns in word-level subtitles.',
   },
   {
     q: 'How do I save a clip of a YouTube video?',
@@ -789,7 +789,7 @@ here is what it does step by step.</p>
 <ol>
 <li>Paste the YouTube link (or upload the file) at openshorts.app, or in your own self-hosted copy.</li>
 <li>The video is transcribed with a timestamp for every word and scanned for scene cuts.</li>
-<li>Google Gemini scores the transcript and picks the 3 to 15 strongest moments, each 15 to 60 seconds, that make sense on their own.</li>
+<li>Google Gemini scores the transcript and picks the 3 to 10 strongest moments, each 15 to 60 seconds, that make sense on their own.</li>
 <li>Each moment is cut and reframed to 9:16: face tracking for one speaker, both people stacked for a two-person podcast, the screen above the presenter for a tutorial.</li>
 <li>Subtitles are burned in from the word-level transcript, with a hook line on the first seconds. Download the clips, or post them to YouTube Shorts, TikTok and Instagram Reels.</li>
 </ol>

@@ -8,7 +8,7 @@ const READY = /Clip (\d+) ready/;
 // The free plan: its best clips, fewer while the free queue is busy.
 export const FREE_CLIPS_PER_VIDEO = 2;
 export const FREE_CLIPS_QUIET = 4;
-export const MAX_CLIPS_PER_VIDEO = 15;
+export const MAX_CLIPS_PER_VIDEO = 10;
 
 // {total, ready}; total is 0 until the job has picked its clips.
 export function clipProgress(logs) {

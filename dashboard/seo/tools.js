@@ -166,8 +166,8 @@ const transcriptForm = ({ platform, label, placeholder, hint }) => `
     <div id="yt-text" class="transcript" tabindex="0" aria-label="Transcript"></div>
     <div class="cta-inline">
       <p>${platform === 'tiktok'
-    ? 'Have the long video this TikTok came from? OpenShorts cuts it into 3 to 15 vertical clips with subtitles. 20 free minutes a month.'
-    : 'Want the best moments of this video as vertical clips with subtitles? OpenShorts cuts it into 3 to 15 shorts. 20 free minutes a month.'}</p>
+    ? 'Have the long video this TikTok came from? OpenShorts cuts it into 3 to 10 vertical clips with subtitles. 20 free minutes a month.'
+    : 'Want the best moments of this video as vertical clips with subtitles? OpenShorts cuts it into 3 to 10 shorts. 20 free minutes a month.'}</p>
       <button type="button" id="yt-clip" class="btn-primary">${platform === 'tiktok' ? 'Clip a long video' : 'Turn this video into clips'}</button>
     </div>
   </div>
@@ -846,7 +846,7 @@ keep a browser tab stable: the first 5 minutes of the video and files up to
 talking at the same time. That is what the
 <a href="/youtube-to-shorts-converter">OpenShorts YouTube to Shorts converter</a>
 does: it tracks faces with MediaPipe so the speaker stays in the frame, can stack
-two people talking in a split screen, and cuts the long video into 3 to 15 clips
+two people talking in a split screen, and cuts the long video into 3 to 10 clips
 with subtitles.</p>
 
 

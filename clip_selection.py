@@ -92,10 +92,10 @@ def _env_number(name, default):
 
 
 def max_clips_per_job():
-    """The most clips one job delivers (``CLIP_MAX_PER_JOB``, 15): every
+    """The most clips one job delivers (``CLIP_MAX_PER_JOB``, 10): every
     path to a clip count (the transcript bands, a long source's floor, the
     vision pass, a pinned ``CLIP_TARGET_MAX``) stops here."""
-    return max(1, int(_env_number("CLIP_MAX_PER_JOB", 15)))
+    return max(1, int(_env_number("CLIP_MAX_PER_JOB", 10)))
 
 
 def targets_pinned():

@@ -306,11 +306,11 @@ class TestShortlistTarget:
         assert shortlist_target(30 * 60) == 10    # one detail call reads this many
         # Past half an hour it follows the length (it stopped at 10 until
         # 20-nov-2026, so five hours gave the clips of a quarter of an hour).
-        assert shortlist_target(60 * 60) == 20
-        # ... up to the job's cap (CLIP_MAX_PER_JOB, 15): five windows for
-        # every three clips of a 15-clip floor.
-        assert shortlist_target(3 * 60 * 60) == 25
-        assert shortlist_target(5 * 60 * 60) == shortlist_target(12 * 60 * 60) == 25
+        assert shortlist_target(60 * 60) == 17
+        # ... up to the job's cap (CLIP_MAX_PER_JOB, 10): five windows for
+        # every three clips of a 10-clip floor.
+        assert shortlist_target(3 * 60 * 60) == 17
+        assert shortlist_target(5 * 60 * 60) == shortlist_target(12 * 60 * 60) == 17
 
     def test_degenerate_input_does_not_crash(self):
         assert shortlist_target(None) == 3
@@ -332,9 +332,9 @@ def unpinned(monkeypatch):
 
 
 @pytest.mark.parametrize("minutes,low,high", [
-    (10, 6, 12), (30, 6, 12),            # the fixed band, untouched
-    (60, 12, 15),                        # one clip per five minutes at least
-    (120, 15, 15), (300, 15, 15), (900, 15, 15),   # and no more than a job delivers
+    (10, 6, 10), (30, 6, 10),            # the fixed band, up to the cap
+    (40, 10, 10),                        # one clip per five minutes at least
+    (60, 10, 10), (300, 10, 10), (900, 10, 10),   # and no more than a job delivers
 ])
 def test_the_clip_count_follows_the_length_of_the_source(unpinned, minutes, low, high):
     from clip_selection import detail_plan, length_floor
@@ -371,7 +371,7 @@ def test_a_pinned_count_is_never_added_to(unpinned):
 def test_the_length_rule_can_be_switched_off_and_the_cap_moved(unpinned):
     from clip_selection import length_floor
     assert length_floor(30 * 60) == 0 and length_floor(35 * 60) == 7
-    assert length_floor(5 * 3600) == 15
+    assert length_floor(5 * 3600) == 10
     unpinned.setenv("CLIP_MAX_PER_JOB", "40")
     assert length_floor(5 * 3600) == 40
     unpinned.setenv("CLIP_LONG_SECONDS_PER_CLIP", "0")
@@ -380,12 +380,12 @@ def test_the_length_rule_can_be_switched_off_and_the_cap_moved(unpinned):
 
 def test_silent_footage_follows_the_length_too(unpinned):
     from clip_selection import vision_targets
-    # Half an hour, one stretch: the classic 3-15.
-    assert vision_targets(1800, 1, 3, 15) == (3, 15, 3, 15)
-    # Two hours in three stretches: the job's most (15), 5 from each.
-    assert vision_targets(7200, 3, 3, 15) == (5, 5, 15, 15)
-    # Five hours in eight: still 15, spread over them.
-    assert vision_targets(5 * 3600, 8, 3, 15) == (2, 2, 15, 15)
+    # Half an hour, one stretch: the classic 3-10.
+    assert vision_targets(1800, 1, 3, 10) == (3, 10, 3, 10)
+    # Two hours in three stretches: the job's most (10), 4 from each.
+    assert vision_targets(7200, 3, 3, 10) == (4, 4, 10, 10)
+    # Five hours in eight: still 10, spread over them.
+    assert vision_targets(5 * 3600, 8, 3, 10) == (2, 2, 10, 10)
     unpinned.setenv("CLIP_MAX_PER_JOB", "40")   # an operator raising the cap
     assert vision_targets(7200, 3, 3, 15) == (8, 14, 24, 40)
     unpinned.delenv("CLIP_MAX_PER_JOB")
@@ -435,8 +435,8 @@ def test_vision_segments_single_budget_watches_the_opening():
 def test_no_path_asks_for_more_clips_than_a_job_delivers(unpinned):
     # A pinned count past the cap (an operator's CLIP_TARGET_MAX) is cut to it.
     from clip_selection import clip_count_targets, max_clips_per_job
-    assert max_clips_per_job() == 15
+    assert max_clips_per_job() == 10
     unpinned.setenv("CLIP_TARGET_MAX", "40")
-    assert clip_count_targets(10) == (6, 15)
+    assert clip_count_targets(10) == (6, 10)
     unpinned.setenv("CLIP_TARGET_MIN", "30")
-    assert clip_count_targets(10) == (15, 15)
+    assert clip_count_targets(10) == (10, 10)

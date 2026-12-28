@@ -169,7 +169,7 @@ const ytClipFaq = [
   { q: 'Is this YouTube clip maker free?', a: `On OpenShorts Cloud the free plan clips your first video whole up to ${FIRST_VIDEO_MINUTES} minutes, then ${CLOUD.freeMinutes} minutes of source video a month, with a watermark and no credit card. Paid plans start at $${CLOUD.lowPrice}/month and remove the watermark. The self-hosted edition is free and open source under MIT, with no watermark and no cap, on your own hardware and API keys.` },
   { q: 'Do free clips have a watermark?', a: 'Yes, on the hosted free plan. Upgrading to a paid plan removes it, including from the clips you already made: the clean file is kept alongside the marked copy, so nothing is rendered again. The self-hosted edition never adds one.' },
   { q: 'Do I need a credit card to start?', a: 'No. You sign in with Google or an email link and the free minutes are there. A card is only asked for when you choose a paid plan.' },
-  { q: 'How many clips does one YouTube video give?', a: 'It depends on the length and on how much of it stands alone. A video between about 12 minutes and half an hour is asked for 6 to 12 clips. A longer one is asked for more, at least one for every five minutes and up to 15 per video (an hour gives 12 to 15), and it returns fewer rather than padding when the material does not hold them. You can pin an exact number from 1 to 15 in the advanced options. On the free Cloud plan a video gives its 2 to 4 best clips.' },
+  { q: 'How many clips does one YouTube video give?', a: 'It depends on the length and on how much of it stands alone. A video between about 12 minutes and half an hour is asked for 6 to 10 clips. A longer one is asked for more, at least one for every five minutes and up to 10 per video (an hour gives 10), and it returns fewer rather than padding when the material does not hold them. You can pin an exact number from 1 to 10 in the advanced options. On the free Cloud plan a video gives its 2 to 4 best clips.' },
   { q: 'How long can the YouTube video be?', a: `There is no fixed maximum on the link itself; the limit that matters is your minute balance on Cloud. On the free plan a source longer than your balance is clipped from the start up to what you have left (your first video is clipped whole up to ${FIRST_VIDEO_MINUTES} minutes). The minimum is 45 seconds of material. You can also pick just a stretch of a long video and pay only for that stretch.` },
   { q: 'How long is each clip?', a: 'Between 15 and 60 seconds by default. In the advanced options you can set the minimum anywhere from 5 to 175 seconds and the maximum from 10 to 180 seconds, which covers the 3-minute ceiling of a YouTube Short.' },
   { q: 'What format are the clips?', a: 'MP4 files in 9:16, at least 1080 pixels wide (1080x1920 from a 1080p source), with captions and the hook burned in. Each clip also comes with an AI-written title and description.' },
@@ -190,7 +190,7 @@ const youtubeClipMaker = () => common('/platforms/youtube', {
   breadcrumb: [{ name: 'Platforms', path: '/platforms' }, { name: 'YouTube clip maker' }],
   // Autopilot section added when /auto-clip was folded in here (Dec 2026).
   updated: '2026-12-01',
-  lede: `OpenShorts is an AI YouTube clip maker: paste a YouTube link and it picks the 3 to 15 strongest moments of 15 to 60 seconds, reframes each one to 9:16 around the person speaking and burns in captions, ready for Shorts, TikTok and Reels. ${ANSWER_PRICE}`,
+  lede: `OpenShorts is an AI YouTube clip maker: paste a YouTube link and it picks the 3 to 10 strongest moments of 15 to 60 seconds, reframes each one to 9:16 around the person speaking and burns in captions, ready for Shorts, TikTok and Reels. ${ANSWER_PRICE}`,
   tool: { entry: 'tool-paste-link', html: widget('https://www.youtube.com/watch?v=...', 'YouTube video link') },
   cta: {
     label: 'Clip a video',
@@ -199,7 +199,7 @@ const youtubeClipMaker = () => common('/platforms/youtube', {
   },
   related: ['/how-to/clip-a-youtube-video', '/platforms/youtube-shorts', '/auto-reframe', '/platforms/tiktok', '/alternatives/opus-clip'],
   tldr: [
-    'Paste the link of a 40-minute interview and OpenShorts reads all of it: a transcript with a timestamp on every word, a map of the camera cuts, and a score for each 90-second stretch. The ten best stretches go to a second pass that cuts the clips, and for a source that long it is asked for 6 to 12 of them, each 15 to 60 seconds, each opening on a sentence rather than halfway through one.',
+    'Paste the link of a 40-minute interview and OpenShorts reads all of it: a transcript with a timestamp on every word, a map of the camera cuts, and a score for each 90-second stretch. The ten best stretches go to a second pass that cuts the clips, and for a source that long it is asked for 6 to 10 of them, each 15 to 60 seconds, each opening on a sentence rather than halfway through one.',
     'Every clip comes back vertical, captioned and with a hook line over the first seconds, ready to post as a Short, a TikTok or a Reel. You never download the YouTube video or upload it again.',
   ],
   body: `
@@ -245,7 +245,7 @@ use, and <strong>clip only part of it</strong> opens two sliders, from and to,
 in 5-second steps. The stretch must run at least a minute, and only that stretch
 is downloaded, analysed and counted against your minutes.</p>
 <p>The AI then cuts its clips from inside that stretch, and the advanced
-options set how many (an exact number from 1 to 15) and how long. Each clip can
+options set how many (an exact number from 1 to 10) and how long. Each clip can
 be trimmed, extended or split afterwards in the clip editor, on word boundaries,
 so it starts and ends on a whole sentence. What OpenShorts does not do is export
 a frame-exact segment you marked by hand, untouched and horizontal: YouTube
@@ -288,13 +288,13 @@ test. When a link fails, uploading the file is the fallback that always works.</
 <p>By default the length of the video decides. The scoring pass shortlists
 roughly one window per 90 seconds of source, capped at ten, and the cutting
 pass is asked for a number of clips that grows with that shortlist: three to
-six for a two-minute video, four to ten for five minutes, six to twelve for
+six for a two-minute video, four to ten for five minutes, six to ten for
 anything past about twelve minutes. Those are targets for the model, and an
 empty answer is accepted where a padded one would not be. The floor is
 enforced in code rather than left to the prompt, so a long video does not
 collapse to a single clip.</p>
 <p>Open <strong>advanced options</strong> to override any of it: an exact
-number of clips from 1 to 15, a minimum length from 5 to 175 seconds and a
+number of clips from 1 to 10, a minimum length from 5 to 175 seconds and a
 maximum from 10 to 180. And for a long video where you only care about one
 part, <strong>clip only part of it</strong> lets you pick the start and the end,
 so only that stretch is analysed and only that stretch counts against your
@@ -388,7 +388,7 @@ const shortsFaq = [
   { q: 'How long can a YouTube Short be?', a: `Up to 3 minutes, in a vertical or square aspect ratio, according to YouTube's help pages (checked ${SPECS_CHECKED}). OpenShorts cuts 15 to 60 seconds by default; set the maximum up to 180 seconds in the advanced options when a longer Short suits the moment.` },
   { q: 'Can it post straight to my YouTube channel?', a: 'Yes. Connect the channel once in the dashboard and publish a Short with its title and description, or schedule a week of them. TikTok and Instagram can be posted to from the same screen.' },
   { q: 'Can it make Shorts from every new upload automatically?', a: 'Yes, with Autopilot on a paid plan. Every new video on your connected channel is clipped on its own, and if you turn on publishing the best Shorts are scheduled one a day at the hour you choose. It never touches your back catalogue and skips videos that are already Shorts.' },
-  { q: 'How many Shorts does one video give?', a: 'A video between about 12 minutes and half an hour is asked for 6 to 12, fewer when the material does not hold them. A longer one is asked for more, at least one for every five minutes and up to 15 per video. Shorter videos give fewer. You can set an exact number from 1 to 15.' },
+  { q: 'How many Shorts does one video give?', a: 'A video between about 12 minutes and half an hour is asked for 6 to 10, fewer when the material does not hold them. A longer one is asked for more, at least one for every five minutes and up to 10 per video. Shorter videos give fewer. You can set an exact number from 1 to 10.' },
   { q: 'Does it write the titles?', a: 'Yes. Every clip comes with an AI-written title and description meant for a Short, and the hook text burned over the opening seconds is generated from what is said in that clip.' },
   { q: 'What is the difference from the YouTube to Shorts converter page?', a: 'Same pipeline, different question. The converter page is about the link-first flow: paste a YouTube URL, get clips. This page is about the Shorts themselves: length, hooks, captions, titles, posting and doing it on a schedule.' },
   { q: 'What aspect ratio does a YouTube Short need?', a: `9:16 vertical, 1080x1920 pixels for a 1080p video, up to 3 minutes long; YouTube also takes square uploads as Shorts (its help pages, checked ${SPECS_CHECKED}). Every Short made here is 9:16 and at least 1080 pixels wide.` },
@@ -403,7 +403,7 @@ const youtubeShortsMaker = () => common('/platforms/youtube-shorts', {
   h1: 'YouTube Shorts maker: AI Shorts from your long videos',
   breadcrumb: [{ name: 'Platforms', path: '/platforms' }, { name: 'YouTube Shorts maker' }],
   updated: ANSWER_REVISED,
-  lede: `OpenShorts is an AI YouTube Shorts maker: paste the link of a long video and it turns it into 3 to 15 Shorts automatically, picking moments of 15 to 60 seconds, reframing each to 9:16 around the person speaking and burning in captions and a hook. ${ANSWER_PRICE}`,
+  lede: `OpenShorts is an AI YouTube Shorts maker: paste the link of a long video and it turns it into 3 to 10 Shorts automatically, picking moments of 15 to 60 seconds, reframing each to 9:16 around the person speaking and burning in captions and a hook. ${ANSWER_PRICE}`,
   tool: { entry: 'tool-paste-link', html: widget('Paste a link to the long video', 'Long video link') },
   cta: {
     label: 'Make Shorts',
@@ -412,7 +412,7 @@ const youtubeShortsMaker = () => common('/platforms/youtube-shorts', {
   },
   related: ['/platforms/youtube', '/how-to/youtube-shorts-aspect-ratio', '/platforms/instagram-reels', '/how-to/clip-a-youtube-video', '/platforms/tiktok', '/opus-clip-free-alternative'],
   tldr: [
-    'A one-hour podcast episode is, as far as YouTube Shorts are concerned, a quarry. OpenShorts reads the whole of it, ranks every stretch for how well it would play to someone who has never heard of you, and cuts the best 12 to 24 into vertical Shorts with captions, a hook over the opening seconds and a title written for the Shorts feed.',
+    'A one-hour podcast episode is, as far as YouTube Shorts are concerned, a quarry. OpenShorts reads the whole of it, ranks every stretch for how well it would play to someone who has never heard of you, and cuts the best 6 to 10 into vertical Shorts with captions, a hook over the opening seconds and a title written for the Shorts feed.',
     'Then it can post them to your channel for you, one a day if you like, so the long video you already made keeps feeding the Shorts shelf for a week or more.',
   ],
   body: `
@@ -560,7 +560,7 @@ const tiktokFaq = [
   { q: 'How do I turn a YouTube video into TikToks?', a: 'Paste the YouTube link above. The video is fetched, transcribed and cut into vertical clips with captions and hooks, which you can send to TikTok or download. You do not need to download the YouTube video first.' },
   { q: 'Can I clip a TikTok video or a TikTok LIVE?', a: 'A public TikTok video link works as a source if it has at least 45 seconds of material, which mostly means long uploads. A LIVE cannot be clipped while it is on air; if you saved the replay, upload that file.' },
   { q: 'How long should a TikTok clip be?', a: 'The default here is 15 to 60 seconds, because that is how long most moments that stand alone run. TikTok accepts far longer uploads; raise the maximum up to 180 seconds in the advanced options for a story that needs it.' },
-  { q: 'How many TikToks does one video give?', a: 'A video between about 12 minutes and half an hour is asked for 6 to 12 clips, and fewer come back when fewer moments stand alone. A longer one is asked for more, at least one for every five minutes and up to 15 per video. You can ask for an exact number from 1 to 15.' },
+  { q: 'How many TikToks does one video give?', a: 'A video between about 12 minutes and half an hour is asked for 6 to 10 clips, and fewer come back when fewer moments stand alone. A longer one is asked for more, at least one for every five minutes and up to 10 per video. You can ask for an exact number from 1 to 10.' },
   { q: 'Can it make TikTok clips from a long video without me picking the moments?', a: 'Yes. The AI reads the whole transcript and picks the moments itself; you can override any of it afterwards in the clip editor, or mark one stretch with "clip only part of it" before the job starts so it only looks there.' },
   { q: 'Is it an AI TikTok generator?', a: `It is a clipper: every TikTok is cut from your own footage. For videos made from a script with no footage at all, the AI Shorts tab makes UGC-style videos with AI actors, from ${UGC_PRICE} a video.` },
   { q: 'Can I schedule TikToks?', a: 'Yes. Schedule a week spreads a batch of clips over the coming days. On TikTok each one still arrives as a draft at its scheduled time, so you finish it in the app.' },
@@ -580,7 +580,7 @@ const tiktokClipMaker = () => common('/platforms/tiktok', {
   },
   related: ['/platforms/instagram-reels', '/platforms/youtube-shorts', '/platforms/twitch', '/alternatives/klap'],
   tldr: [
-    'Take a 30-minute YouTube video that did well. Pasted here, it comes back as a stack of vertical clips, 6 to 12 of them for a source that long, each 15 to 60 seconds, captioned for the muted autoplay most TikToks start in and opened by a hook line written from what is said in that clip.',
+    'Take a 30-minute YouTube video that did well. Pasted here, it comes back as a stack of vertical clips, 6 to 10 of them for a source that long, each 15 to 60 seconds, captioned for the muted autoplay most TikToks start in and opened by a hook line written from what is said in that clip.',
     'Send them to your TikTok account from the dashboard and they wait in your TikTok inbox as drafts, where you add the sound, the hashtags and the caption the way TikTok rewards. Or download the files and post them however you like.',
   ],
   body: `
@@ -702,7 +702,7 @@ const reelFaq = [
   { q: 'Does it work for Facebook Reels?', a: 'The clips are the right shape for Facebook Reels, but OpenShorts does not publish to Facebook. Download the MP4 and post it from the Facebook app or Meta Business Suite.' },
   { q: 'How long can an Instagram Reel be?', a: 'Instagram raised the Reels limit to 3 minutes in January 2025. Clips here are 15 to 60 seconds by default; set the maximum up to 180 seconds in the advanced options for longer Reels.' },
   { q: 'Will the captions be covered by the Instagram buttons?', a: 'They are placed about 15% above the bottom edge, which keeps them clear of the caption text and account name Instagram draws at the bottom of a Reel.' },
-  { q: 'How many Reels does one video give?', a: 'A video between about 12 minutes and half an hour is asked for 6 to 12 Reels, fewer when fewer moments stand alone. A longer one is asked for more, at least one for every five minutes and up to 15 per video. You can ask for an exact number from 1 to 15.' },
+  { q: 'How many Reels does one video give?', a: 'A video between about 12 minutes and half an hour is asked for 6 to 10 Reels, fewer when fewer moments stand alone. A longer one is asked for more, at least one for every five minutes and up to 10 per video. You can ask for an exact number from 1 to 10.' },
   { q: 'Can I make Reels from an Instagram Live or a Facebook Live?', a: 'From the replay, once it has ended: paste the link of a public Facebook Live replay, or upload the file of an Instagram Live you downloaded. Nothing is clipped while a broadcast is on air.' },
   { q: 'Can the Reels be in another language?', a: 'Yes, with your own ElevenLabs API key: dubbing translates a clip into more than 30 languages, keeps the speaker\'s voice and re-captions it in the new language.' },
   { q: 'Is the reel maker AI picking the moments, or me?', a: 'The AI picks them, from the transcript. You can then trim, extend or reorder any clip in the clip editor, move the crop scene by scene, restyle the captions and rewrite the hook.' },
@@ -724,7 +724,7 @@ const aiReelGenerator = () => common('/platforms/instagram-reels', {
   },
   related: ['/how-to/instagram-reel-dimensions', '/how-to/make-a-reel-on-facebook', '/platforms/tiktok', '/platforms/youtube-shorts', '/use-cases/sermons', '/alternatives/vidyo-ai'],
   tldr: [
-    'A one-hour webinar, recorded on Zoom and sitting in a folder, holds a month of Reels for most businesses. Upload it here and the AI reads all of it, finds the 12 to 24 passages that make sense on their own, and returns each one as a vertical Reel with captions, a hook over the first seconds and a description written for Instagram.',
+    'A one-hour webinar, recorded on Zoom and sitting in a folder, holds a month of Reels for most businesses. Upload it here and the AI reads all of it, finds the 6 to 10 passages that make sense on their own, and returns each one as a vertical Reel with captions, a hook over the first seconds and a description written for Instagram.',
     'Publish them to Instagram as Reels from the same screen, one a day if you schedule a week, or download them for Facebook. Nothing is generated from stock footage: every Reel is you, or your guest, saying the thing.',
   ],
   body: `
@@ -742,8 +742,8 @@ watching the whole thing to find the moments.</p>
 timestamp on every word, the transcript is split into windows of about 90
 seconds, and Gemini scores every window on hook strength, emotional payload
 and how well it stands alone. The best windows go to a second pass that cuts
-each Reel on sentence boundaries. Up to half an hour it is asked for 6 to 12
-Reels, a longer video for at least one every five minutes (up to 15), and it
+each Reel on sentence boundaries. Up to half an hour it is asked for 6 to 10
+Reels, a longer video for at least one every five minutes (up to 10), and it
 returns fewer rather than padding.</p>
 
 <h2>What makes a clip work as a Reel</h2>
@@ -856,12 +856,12 @@ const twitchSteps = [
 
 const twitchFaq = [
   { q: 'Is this Twitch clip maker free?', a: `The hosted free plan clips your first video whole up to ${FIRST_VIDEO_MINUTES} minutes, then ${CLOUD.freeMinutes} minutes a month, watermarked, no credit card. A multi-hour VOD is longer than that, so on the free plan pick the stretch you want. Paid plans start at $${CLOUD.lowPrice}/month. Self-hosted OpenShorts is free under MIT with no meter, which is the edition that suits streamers with hours of VODs.` },
-  { q: 'Does it work with a whole Twitch VOD?', a: 'Yes. Paste the twitch.tv/videos/ link of the past broadcast. Moment scoring reads the transcript rather than every frame, so a long VOD is analysed the same way as a short one. A long VOD gives clips in proportion to its length: at least one for every five minutes past half an hour, up to 15 per job.' },
+  { q: 'Does it work with a whole Twitch VOD?', a: 'Yes. Paste the twitch.tv/videos/ link of the past broadcast. Moment scoring reads the transcript rather than every frame, so a long VOD is analysed the same way as a short one. A long VOD gives clips in proportion to its length: at least one for every five minutes past half an hour, up to 10 per job.' },
   { q: 'Can it clip my stream while I am live?', a: 'No. It works from recordings: paste the VOD once the broadcast has ended, before Twitch removes the past broadcast.' },
   { q: 'Will my facecam stay in the clip?', a: 'Yes, with the vertical layout on auto. A webcam box composited into a corner is detected by its geometry (small, off centre, still) and the clip renders with the gameplay full width on top and the facecam cropped out and enlarged below.' },
   { q: 'What about gameplay with no commentary?', a: 'When the transcript comes back with under 8 words, or under 5 words a minute, OpenShorts switches to a vision pass where Gemini watches the footage and picks the moments. Those clips have no captions. A long silent VOD is watched in stretches of up to 40 minutes and the best picks of all of them are kept, up to a little over five hours per job.' },
   { q: 'Can I turn Twitch clips into TikToks?', a: 'A Twitch clip of 45 seconds or more can be pasted as a source and comes back reframed to 9:16 with captions. Shorter clips are under the minimum; for those a static crop in the free video to 9:16 converter is the quicker route.' },
-  { q: 'How many clips do I get from a stream?', a: 'It scales with the length. A source between about 12 minutes and half an hour is asked for 6 to 12 clips; a longer one is asked for at least one for every five minutes, up to 15 per job, and fewer come back when fewer moments stand alone.' },
+  { q: 'How many clips do I get from a stream?', a: 'It scales with the length. A source between about 12 minutes and half an hour is asked for 6 to 10 clips; a longer one is asked for at least one for every five minutes, up to 10 per job, and fewer come back when fewer moments stand alone.' },
   { q: 'Does it post to TikTok and YouTube Shorts?', a: 'Yes, from the dashboard: YouTube Shorts and Instagram Reels are published directly, and TikTok receives the clip as a draft in your TikTok inbox to finish in the app.' },
   { q: 'Can it clip my new Twitch streams automatically?', a: 'Yes, on the paid plans. Connect Twitch in the Autopilot tab and it checks for new past broadcasts about once an hour, waits until the stream has ended and clips it, one automatic video a day. Instead of the first minutes it clips the stretch your viewers clipped most, up to the per-video cap you set.' },
   { q: 'Does it use the clips my viewers made?', a: 'Yes, as a signal. For a Twitch VOD link it reads the clips viewers made from that broadcast, with their time and views, and makes sure the stretches clipped most reach the final pick. The rest is chosen from the transcript, so a moment nobody clipped can still win.' },
@@ -888,7 +888,7 @@ const twitchClipMaker = () => common('/platforms/twitch', {
   related: ['/platforms/kick', '/platforms/tiktok', '/auto-reframe', '/alternatives/klap'],
   tldr: [
     'A three-hour Twitch stream is mostly waiting, travelling and loading screens, with a handful of moments worth posting. Paste the VOD link and OpenShorts reads everything you said across those three hours, picks the passages that stand alone, and cuts each one into a vertical clip: gameplay across the top, your facecam enlarged underneath, captions burned in.',
-    'One job returns the best 6 to 12 moments of what it is given. For a long stream, clip it in parts (one job per hour, or just the segment you know was good) and you get more candidates and spend fewer minutes.',
+    'One job returns the best 6 to 10 moments of what it is given. For a long stream, clip it in parts (one job per hour, or just the segment you know was good) and you get more candidates and spend fewer minutes.',
   ],
   body: `
 ${stepsBlock('How the Twitch stream clipper works', twitchSteps)}
@@ -923,7 +923,7 @@ is at least 45 seconds long.</p>
 costs about the same to analyse as a forty-minute one, and selection does not
 degrade with length. The transcript is split into windows of about 90 seconds,
 every window is scored, and the best ten go on to be cut. That cap is the thing
-to plan around: whether the job is one hour or six, it returns its best 6 to 12
+to plan around: whether the job is one hour or six, it returns its best 6 to 10
 moments.</p>
 <p>So for a long stream, clip it in parts. <strong>Clip only part of it</strong>
 lets you set a start and an end, and only that stretch is downloaded, analysed
@@ -993,7 +993,7 @@ algorithm leans on speech, so quiet gameplay gives it little to work with.</p>
 <ul>
 <li><strong>It does not clip live.</strong> It works from the VOD after the stream.</li>
 <li><strong>It does not read Twitch chat</strong> to find hype moments; it reads what is said and, for silent footage, what is shown.</li>
-<li><strong>It does not return dozens of clips from one long job.</strong> Each job returns its best 6 to 12; clip long streams in parts.</li>
+<li><strong>It does not return dozens of clips from one long job.</strong> Each job returns its best 6 to 10; clip long streams in parts.</li>
 <li><strong>It does not watch more than about five hours of a silent VOD</strong> in one job; pick the part you want.</li>
 <li><strong>It does not fetch subscriber-only VODs.</strong> Download and upload them instead.</li>
 <li><strong>Free clips carry a watermark.</strong> Upgrading removes it from clips already made.</li>
@@ -1049,7 +1049,7 @@ const kickFaq = [
   { q: 'Can it clip a Kick stream while it is live?', a: 'No. It works from the recording after the stream has ended.' },
   { q: 'Does it handle IRL streams?', a: 'Yes. A face in the frame is tracked with a stabiliser that holds the crop still inside a safe zone, so a walking, shaky camera does not turn into a shaky clip. Scenes where nobody is in frame keep the full width over a blurred backdrop. A stream shot vertical on a phone is left as it is.' },
   { q: 'Will the facecam be kept on gaming streams?', a: 'With the vertical layout on auto, a webcam box in a corner is detected and the clip renders with the gameplay across the top and the facecam enlarged underneath.' },
-  { q: 'How many clips does one Kick stream give?', a: 'It scales with the length. A stream between about 12 minutes and half an hour gives its best 6 to 12 moments; a longer one is asked for at least one for every five minutes, up to 15 per job. You can still use "clip only part of it" to focus on one stretch.' },
+  { q: 'How many clips does one Kick stream give?', a: 'It scales with the length. A stream between about 12 minutes and half an hour gives its best 6 to 10 moments; a longer one is asked for at least one for every five minutes, up to 10 per job. You can still use "clip only part of it" to focus on one stretch.' },
   { q: 'Can I clip a Kick streamer\'s VOD if I am not that streamer?', a: 'With their permission: as their editor, or as part of a clipping programme they run. Clipping someone\'s stream without it and posting the result is a reupload the platforms will take down when the streamer reports it.' },
   { q: 'Can I post Kick clips to TikTok and YouTube?', a: 'Yes, from the dashboard. YouTube Shorts and Instagram Reels are published directly; TikTok receives each clip as a draft in your TikTok inbox, which you finish in the app.' },
   { q: 'How does it compare with Opus Clip or Klap for Kick?', a: `Opus Clip bills a credit per imported minute, from ${COMPETITORS['opus-clip'].entryPrice}; Klap bills clips, from ${COMPETITORS.klap.entryPrice}, and leans on speech detection (both checked ${longDate(COMPETITORS.klap.checked)}). OpenShorts is open source and self-hostable with no meter, and hosted from $${CLOUD.lowPrice}/month.` },
@@ -1111,7 +1111,7 @@ gameplay with no commentary.</p>
 <h2>Volume: clipping a streamer who goes live every day</h2>
 <p>A daily streamer produces more hours than anyone can watch back, which is
 the whole reason clipping is a job. Two things matter at that volume.</p>
-<p>First, the shape of a job. One job returns the best 6 to 12 moments of
+<p>First, the shape of a job. One job returns the best 6 to 10 moments of
 whatever it is given, however long that is. A five-hour stream clipped in one
 job is ranked against itself and loses good moments to better ones. Clipped in
 parts with <strong>clip only part of it</strong> (each hour, or the segment
@@ -1355,7 +1355,7 @@ const sermonSteps = [
 const sermonFaq = [
   { q: 'Is this sermon clip maker free?', a: `The hosted free plan clips your first video whole up to ${FIRST_VIDEO_MINUTES} minutes, then ${CLOUD.freeMinutes} minutes a month, with a watermark and no credit card. Marking just the sermon keeps a whole service inside that first video. Paid plans start at $${CLOUD.lowPrice}/month with no watermark; the self-hosted edition is free under MIT.` },
   { q: 'Do the free sermon clips have a watermark?', a: 'Yes, on the hosted free plan. Moving to a paid plan removes it from new clips and from the ones already made. Self-hosted OpenShorts never adds one.' },
-  { q: 'How many clips does one sermon give?', a: 'A sermon between about 12 minutes and half an hour is asked for 6 to 12 clips, enough for one a day through the week; a longer one is asked for more, at least one for every five minutes. Fewer come back when fewer passages stand alone. You can set an exact number from 1 to 15.' },
+  { q: 'How many clips does one sermon give?', a: 'A sermon between about 12 minutes and half an hour is asked for 6 to 10 clips, enough for one a day through the week; a longer one is asked for more, at least one for every five minutes. Fewer come back when fewer passages stand alone. You can set an exact number from 1 to 10.' },
   { q: 'Can I clip only the sermon and skip the worship set?', a: 'Yes. "Clip only part of it" lets you set a start and an end. Only that stretch is downloaded, analysed and counted against your minutes.' },
   { q: 'Can we post clips of the worship songs?', a: 'Be careful. The songs belong to their writers and publishers, and a licence that covers streaming your service does not necessarily cover cutting a song into a clip and posting it on social media. Check the terms of your licence. Clips of the preaching avoid the question.' },
   { q: 'Does it follow a pastor who walks the stage?', a: 'Yes. The preacher\'s face is tracked, and a stabiliser holds the frame still while they stay inside a safe zone and only moves when they leave it, so the clip looks like a camera operator, not a chase.' },
@@ -1373,7 +1373,7 @@ const sermonClipMaker = () => common('/use-cases/sermons', {
   h1: 'Sermon clip maker: turn church services into Shorts and Reels',
   breadcrumb: [{ name: 'Use cases', path: '/use-cases' }, { name: 'Sermon clip maker' }],
   updated: ANSWER_REVISED,
-  lede: `OpenShorts is an AI tool that turns sermons into short clips: paste the replay link of a service, mark where the sermon starts and ends, and it cuts the 6 to 12 passages that hold up on their own into vertical clips with captions, keeping the preacher in frame. ${ANSWER_PRICE} Opus Clip and the other options are priced side by side further down.`,
+  lede: `OpenShorts is an AI tool that turns sermons into short clips: paste the replay link of a service, mark where the sermon starts and ends, and it cuts the 6 to 10 passages that hold up on their own into vertical clips with captions, keeping the preacher in frame. ${ANSWER_PRICE} Opus Clip and the other options are priced side by side further down.`,
   tool: { entry: 'tool-paste-link', html: widget('Paste the YouTube or Facebook Live replay link', 'Service replay link') },
   cta: {
     label: 'Clip this Sunday',
@@ -1382,7 +1382,7 @@ const sermonClipMaker = () => common('/use-cases/sermons', {
   },
   related: ['/platforms/youtube', '/platforms/instagram-reels', '/platforms/youtube-shorts', '/alternatives/vizard'],
   tldr: [
-    'A Sunday service streamed to YouTube or Facebook is often 90 minutes: worship, announcements, a 40-minute sermon, prayer. Mark where the sermon starts and ends, paste the replay link, and OpenShorts reads the message word by word and cuts the 6 to 12 passages that hold up on their own into vertical clips, with captions and the preacher kept in frame as they move.',
+    'A Sunday service streamed to YouTube or Facebook is often 90 minutes: worship, announcements, a 40-minute sermon, prayer. Mark where the sermon starts and ends, paste the replay link, and OpenShorts reads the message word by word and cuts the 6 to 10 passages that hold up on their own into vertical clips, with captions and the preacher kept in frame as they move.',
     'That is a clip a day until next Sunday, made in the time it takes the replay to process, by whoever runs the church\'s social accounts, without an editor.',
   ],
   body: `

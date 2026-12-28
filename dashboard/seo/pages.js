@@ -581,7 +581,7 @@ const freeClipGenerator = () => ({
   // no-watermark claim is scoped every time: self-hosted or paid, never the
   // free Cloud plan.
   description:
-    'Free AI clipper: long videos into 3 to 15 vertical clips with subtitles. No watermark self-hosted or on paid plans from $12/month; free Cloud plan has one.',
+    'Free AI clipper: long videos into 3 to 10 vertical clips with subtitles. No watermark self-hosted or on paid plans from $12/month; free Cloud plan has one.',
   h1: 'A free AI clip generator, and where "no watermark" is actually true',
   breadcrumb: [{ name: 'Free AI clip generator' }],
   updated: REVISED,
@@ -590,13 +590,13 @@ const freeClipGenerator = () => ({
   cta: {
     label: 'Start free',
     title: 'Clip your own video in a few minutes',
-    body: 'Paste a YouTube link, get 3 to 15 vertical clips with subtitles. Your first video is free up to 60 minutes, no credit card.',
+    body: 'Paste a YouTube link, get 3 to 10 vertical clips with subtitles. Your first video is free up to 60 minutes, no credit card.',
     button: 'Get free clips',
   },
   lede: `OpenShorts is a free, open source AI clip generator: free with no watermark and no cap when you self-host it (MIT), or in the browser with your first video clipped free up to 60 minutes (watermarked, no card) and no watermark from $${CLOUD.lowPrice}/month for ${STARTER.monthly.minutes} minutes.`,
   tldr: [
     'OpenShorts self-hosted is a free AI clip generator under the MIT licence. No watermark, no usage cap, no subscription. You run it with Docker and supply your own Google Gemini API key, whose free tier covers 1,500 requests a day.',
-    'It turns a long video into 3 to 15 vertical clips: faster-whisper transcribes at word level, PySceneDetect finds the cuts, Gemini Helium scores the moments, and MediaPipe face tracking reframes each one to 9:16.',
+    'It turns a long video into 3 to 10 vertical clips: faster-whisper transcribes at word level, PySceneDetect finds the cuts, Gemini Helium scores the moments, and MediaPipe face tracking reframes each one to 9:16.',
     'If you do not want to run anything, OpenShorts Cloud is a free AI clipping tool in the browser: your first video is clipped whole up to 60 minutes, then 20 free minutes a month, with a watermark. Paid plans from $12/month remove it, also from the clips you already made.',
     'So the short answer to "free, with no watermark": yes when you self-host, yes on any paid Cloud plan, and no on the free Cloud plan. A hosted tool that claims free, unlimited and unwatermarked at once is making one of the three claims temporarily.',
   ],
@@ -656,7 +656,7 @@ hub</a>.</p>
 <li>Clone the repository from GitHub and start it with <code>docker compose up --build</code>.</li>
 <li>Create a Google Gemini API key. The free tier covers 1,500 requests a day, which is far more than a single creator uses.</li>
 <li>Paste a YouTube link or upload a local file. Podcasts, webinars, livestreams, interviews and vlogs all work.</li>
-<li>The pipeline transcribes, detects scenes, scores moments and returns 3 to 15 clips of 15 to 60 seconds each, already cropped to 9:16 with subtitles burned in.</li>
+<li>The pipeline transcribes, detects scenes, scores moments and returns 3 to 10 clips of 15 to 60 seconds each, already cropped to 9:16 with subtitles burned in.</li>
 <li>Download them, or connect an account and post straight to TikTok, Instagram Reels and YouTube Shorts.</li>
 </ol>
 
@@ -711,7 +711,7 @@ ${faqBlock([
   },
   {
     q: 'How many clips does it generate per video?',
-    a: 'Between 3 and 15, each 15 to 60 seconds long. The number depends on how much of the source actually holds up as a standalone clip rather than on a fixed quota. On the free plan of OpenShorts Cloud a video gives its 2 to 4 best clips.',
+    a: 'Between 3 and 10, each 15 to 60 seconds long. The number depends on how much of the source actually holds up as a standalone clip rather than on a fixed quota. On the free plan of OpenShorts Cloud a video gives its 2 to 4 best clips.',
   },
   {
     q: 'Is there a free clipping website that needs no install?',
@@ -738,7 +738,7 @@ ${faqBlock([
     },
     {
       q: 'How many clips does it generate per video?',
-      a: 'Between 3 and 15 clips, each 15 to 60 seconds long. On the free plan of OpenShorts Cloud a video gives its 2 to 4 best clips.',
+      a: 'Between 3 and 10 clips, each 15 to 60 seconds long. On the free plan of OpenShorts Cloud a video gives its 2 to 4 best clips.',
     },
     {
       q: 'Is there a free clipping website that needs no install?',
@@ -759,7 +759,7 @@ const howItWorks = () => ({
   path: '/how-openshorts-works',
   title: 'OpenShorts: How It Works, From Long Video to 9:16 Clips',
   description:
-    'How OpenShorts cuts one long video into 3 to 15 vertical clips: transcript, scene cuts, Gemini scoring, face-tracked reframing, subtitles. Try it free.',
+    'How OpenShorts cuts one long video into 3 to 10 vertical clips: transcript, scene cuts, Gemini scoring, face-tracked reframing, subtitles. Try it free.',
   h1: 'How a long video becomes a vertical clip',
   breadcrumb: [{ name: 'How it works' }],
   tldr: [
@@ -801,7 +801,7 @@ ${pricingParagraph('how')}
 ${faqBlock([
   {
     q: 'What AI model does OpenShorts use to find viral moments?',
-    a: 'Google Gemini Helium. It receives the word-level transcript with timestamps together with PySceneDetect scene boundaries, and returns 3 to 15 segments of 15 to 60 seconds scored on hook strength, emotional payload and whether the segment stands alone without surrounding context.',
+    a: 'Google Gemini Helium. It receives the word-level transcript with timestamps together with PySceneDetect scene boundaries, and returns 3 to 10 segments of 15 to 60 seconds scored on hook strength, emotional payload and whether the segment stands alone without surrounding context.',
   },
   {
     q: 'How does the automatic vertical cropping work?',
@@ -816,7 +816,7 @@ ${faqBlock([
   faq: [
     {
       q: 'What AI model does OpenShorts use to find viral moments?',
-      a: 'Google Gemini Helium, which receives the word-level transcript with timestamps together with PySceneDetect scene boundaries and returns 3 to 15 segments of 15 to 60 seconds.',
+      a: 'Google Gemini Helium, which receives the word-level transcript with timestamps together with PySceneDetect scene boundaries and returns 3 to 10 segments of 15 to 60 seconds.',
     },
     {
       q: 'How does the automatic vertical cropping work?',
@@ -936,7 +936,7 @@ const PODCAST_TOOLS = `<section>
 <table>
 <thead><tr><th>Tool</th><th>What it is</th><th>Clips from a full episode</th><th>Paid from</th><th>Free plan</th></tr></thead>
 <tbody>
-<tr><td class="os">OpenShorts</td><td class="os">Open source AI clipper (MIT)</td><td class="os">Yes: 3 to 15 clips, both speakers kept in frame</td><td class="os">$0 self-hosted · $${STARTER.monthly.price}/month hosted for ${STARTER.monthly.minutes} min</td><td class="os">First episode up to 60 min, then ${CLOUD.freeMinutes} min/month, watermarked</td></tr>
+<tr><td class="os">OpenShorts</td><td class="os">Open source AI clipper (MIT)</td><td class="os">Yes: 3 to 10 clips, both speakers kept in frame</td><td class="os">$0 self-hosted · $${STARTER.monthly.price}/month hosted for ${STARTER.monthly.minutes} min</td><td class="os">First episode up to 60 min, then ${CLOUD.freeMinutes} min/month, watermarked</td></tr>
 <tr><td>Opus Clip</td><td>Cloud AI clipper</td><td>Yes</td><td>${esc(COMPETITORS['opus-clip'].entryPrice)} for 150 min</td><td>60 min/month, watermarked</td></tr>
 <tr><td>Vizard</td><td>Cloud clipper with a timeline editor</td><td>Yes, then you edit each clip</td><td>${esc(COMPETITORS.vizard.entryPrice)}, 600 min</td><td>60 min/month, 720p, watermarked</td></tr>
 <tr><td>Descript</td><td>Text-based audio and video editor</td><td>"Create clips" on paid plans</td><td>$16/month billed yearly ($24 monthly), 10 media hours</td><td>1 media hour a month, 720p, watermarked</td></tr>
@@ -951,18 +951,18 @@ const podcastToShorts = () => ({
   facts: [
     { k: 'Two speakers', v: 'Both in frame', s: 'Stacked split layout on real two-shots' },
     { k: 'Episode length', v: '1-2 hours', s: 'The design case, not the limit' },
-    { k: 'Clips per episode', v: '3 to 15', s: '15 to 60 seconds each, captions burned in' },
+    { k: 'Clips per episode', v: '3 to 10', s: '15 to 60 seconds each, captions burned in' },
     { k: 'Cost', v: '$0', s: 'Self-hosted; hosted from $12/month' },
   ],
   title: 'Podcast Clip Maker: AI Clips From Video Podcasts',
   description:
-    'Podcast clip maker: paste an episode, get 3 to 15 vertical podcast clips with subtitles and both speakers in frame. Free self-hosted; hosted from $12/month.',
+    'Podcast clip maker: paste an episode, get 3 to 10 vertical podcast clips with subtitles and both speakers in frame. Free self-hosted; hosted from $12/month.',
   h1: 'Podcast clip maker: AI podcast clips that keep both speakers in frame',
   relatedTitle: 'Related tools',
   breadcrumb: [{ name: 'Use cases', path: '/use-cases' }, { name: 'Podcast clips' }],
   published: '2026-08-04',
   updated: REVISED,
-  lede: `OpenShorts turns a video podcast into 3 to 15 vertical clips: it transcribes every word, picks the moments that stand alone, and keeps the active speaker in frame when two people talk. Free to self-host under MIT, or hosted from $${STARTER.monthly.price}/month for ${STARTER.monthly.minutes} minutes; your first episode is clipped free up to 60 minutes.`,
+  lede: `OpenShorts turns a video podcast into 3 to 10 vertical clips: it transcribes every word, picks the moments that stand alone, and keeps the active speaker in frame when two people talk. Free to self-host under MIT, or hosted from $${STARTER.monthly.price}/month for ${STARTER.monthly.minutes} minutes; your first episode is clipped free up to 60 minutes.`,
   top: PODCAST_TOOLS,
   cta: {
     label: 'Clip an episode',
@@ -972,7 +972,7 @@ const podcastToShorts = () => ({
   },
   tldr: [
     'A two-person podcast is the hardest input an auto-clipper faces: a single centered crop shows the wrong person half the time, or an empty chair. OpenShorts detects a real two-shot and renders both speakers stacked in half-frames, so a reply never happens off screen.',
-    'The rest of the pipeline is the same as for any long video: word-level transcription, scene detection, Gemini scoring the 3 to 15 strongest moments, subtitles burned in, and direct publishing to TikTok, Instagram Reels and YouTube Shorts.',
+    'The rest of the pipeline is the same as for any long video: word-level transcription, scene detection, Gemini scoring the 3 to 10 strongest moments, subtitles burned in, and direct publishing to TikTok, Instagram Reels and YouTube Shorts.',
     'Cost is where podcasts punish credit-based tools: they bill the whole episode length before you see a clip. Self-hosted OpenShorts has no meter at all; hosted plans start at $12/month.',
   ],
   body: `
@@ -1008,7 +1008,7 @@ one side of the table.</p>
 <ol>
 <li>Paste the episode's YouTube link or upload the file. Podcasts of an hour or more are the normal case, not the limit.</li>
 <li>faster-whisper transcribes with word-level timestamps, and PySceneDetect maps the cuts.</li>
-<li>Google Gemini reads the transcript against the scene boundaries and returns the 3 to 15 segments that stand alone best, 15 to 60 seconds each.</li>
+<li>Google Gemini reads the transcript against the scene boundaries and returns the 3 to 10 segments that stand alone best, 15 to 60 seconds each.</li>
 <li>Each segment is reframed for its content: split layout for two-shots, face tracking for single speakers, screencast layout if the episode shares a screen.</li>
 <li>Subtitles are burned in from the word-level transcript, and finished clips post directly to TikTok, Instagram Reels and YouTube Shorts, or come back through the API.</li>
 </ol>
@@ -1072,7 +1072,7 @@ Audiogram tools such as Headliner serve that case better than any video clipper.
 <table>
 <thead><tr><th>Tool</th><th>How it makes podcast clips</th><th>Free plan</th></tr></thead>
 <tbody>
-<tr><td class="os">OpenShorts</td><td class="os">Paste the episode link or upload it; AI picks 3 to 15 moments and keeps both speakers in frame</td><td class="os">First video free up to 60 min, then 20 min/month, watermarked; self-hosted unlimited and unwatermarked</td></tr>
+<tr><td class="os">OpenShorts</td><td class="os">Paste the episode link or upload it; AI picks 3 to 10 moments and keeps both speakers in frame</td><td class="os">First video free up to 60 min, then 20 min/month, watermarked; self-hosted unlimited and unwatermarked</td></tr>
 <tr><td>Riverside</td><td>Magic Clips, inside the recording studio</td><td>Yes, with a Riverside watermark; Pro ($29/month) removes it</td></tr>
 <tr><td>Opus Clip</td><td>General clipper with a podcast clip maker page</td><td>60 credits/month, watermarked</td></tr>
 <tr><td>Headliner</td><td>Audiograms for audio-only shows, video clipping in beta</td><td>One unwatermarked audiogram a month, the rest watermarked</td></tr>
@@ -1135,10 +1135,10 @@ const youtubeConverter = () => ({
   relatedTitle: 'Related tools',
   published: '2026-08-04',
   updated: '2026-12-01',
-  lede: `OpenShorts is an AI YouTube to Shorts converter: paste a YouTube link and it picks the 3 to 15 strongest moments of 15 to 60 seconds, reframes each one to 9:16 around the person speaking and burns in captions, ready for Shorts, TikTok and Reels. Your first video is free up to 60 minutes (watermarked, no card); no watermark from $${CLOUD.lowPrice}/month, or self-host it free under MIT.`,
+  lede: `OpenShorts is an AI YouTube to Shorts converter: paste a YouTube link and it picks the 3 to 10 strongest moments of 15 to 60 seconds, reframes each one to 9:16 around the person speaking and burns in captions, ready for Shorts, TikTok and Reels. Your first video is free up to 60 minutes (watermarked, no card); no watermark from $${CLOUD.lowPrice}/month, or self-host it free under MIT.`,
   pasteLink: { placeholder: 'https://www.youtube.com/watch?v=...', label: 'YouTube video link' },
   tldr: [
-    'Paste a YouTube link in the box below and get back 3 to 15 vertical clips with subtitles, sized for Shorts, Reels and TikTok. No downloading the source and re-uploading it first.',
+    'Paste a YouTube link in the box below and get back 3 to 10 vertical clips with subtitles, sized for Shorts, Reels and TikTok. No downloading the source and re-uploading it first.',
     'The link-first flow is free on both editions: the self-hosted MIT edition has no cap, and the hosted free tier clips your first video whole up to 60 minutes, then 20 minutes a month. Uploads work on every tier too, for sources that are not online.',
     'Convert videos you have the rights to: your own channel, your clients’ with permission, or licensed footage.',
   ],
@@ -1147,7 +1147,7 @@ const youtubeConverter = () => ({
 <ol>
 <li>Paste a YouTube link in the box on this page. OpenShorts fetches the video itself; there is no download-then-upload round trip through your machine.</li>
 <li>The video is transcribed with word-level timestamps and scanned for scene boundaries.</li>
-<li>Google Gemini scores the transcript against the scenes and picks the 3 to 15 segments most likely to stand alone, 15 to 60 seconds each.</li>
+<li>Google Gemini scores the transcript against the scenes and picks the 3 to 10 segments most likely to stand alone, 15 to 60 seconds each.</li>
 <li>Each segment is cropped to 9:16 with face tracking, or a split or screencast layout when the content calls for it, and subtitles are burned in.</li>
 <li>Download the clips, or post them straight to YouTube Shorts, TikTok and Instagram Reels from the dashboard or the API.</li>
 </ol>
@@ -1223,7 +1223,7 @@ const automateShorts = () => ({
   breadcrumb: [{ name: 'Automate shorts' }],
   published: '2026-08-04',
   updated: REVISED,
-  lede: `OpenShorts has an AI clipping API: one POST with a video URL returns 3 to 15 vertical clips with captions, and a webhook tells you when they are ready. It uses the same minutes as the dashboard ($${STARTER.monthly.price}/month for ${STARTER.monthly.minutes} minutes, no per-call fee), and is unmetered when self-hosted.`,
+  lede: `OpenShorts has an AI clipping API: one POST with a video URL returns 3 to 10 vertical clips with captions, and a webhook tells you when they are ready. It uses the same minutes as the dashboard ($${STARTER.monthly.price}/month for ${STARTER.monthly.minutes} minutes, no per-call fee), and is unmetered when self-hosted.`,
   top: `<h2>What the clipping API costs per minute of video</h2>
 <table>
 <thead><tr><th>Plan</th><th>Price</th><th>Source minutes a month</th><th>Per source minute</th></tr></thead>
@@ -1491,7 +1491,7 @@ const mcpAgentsPage = () => ({
 <p>Everything the dashboard does. The MCP server is not a wrapper around a
 subset of features: each tool calls the same pipeline the web app uses, with the
 same account, the same minutes and the same job history. An agent can take a
-YouTube URL, turn it into 3 to 15 vertical clips with word-level captions,
+YouTube URL, turn it into 3 to 10 vertical clips with word-level captions,
 restyle those captions, and publish or schedule the result to TikTok, Instagram
 Reels and YouTube Shorts.</p>
 
@@ -1670,7 +1670,7 @@ const OS_LANE = {
   steps: [
     'Paste a YouTube link or upload',
     'Word-level transcript and scene cuts',
-    'Gemini scores and picks 3 to 15 moments',
+    'Gemini scores and picks 3 to 10 moments',
     'Reframed: face tracking, two speakers, screen + presenter',
     'Captions and hook burned in, posted or sent by webhook',
   ],
@@ -2457,7 +2457,7 @@ only one of them spans the frame and cannot be cropped.</p>
 <ol>
 <li>Paste the VOD link (a Twitch export, a YouTube upload) or drop the local recording in. Multi-hour sources are the normal case here, not the edge case.</li>
 <li>faster-whisper transcribes with word-level timestamps and PySceneDetect maps the cuts, which is what keeps a clip from opening mid-explosion.</li>
-<li>Gemini reads the transcript against those boundaries and returns the 3 to 15 segments that stand alone best, 15 to 60 seconds each.</li>
+<li>Gemini reads the transcript against those boundaries and returns the 3 to 10 segments that stand alone best, 15 to 60 seconds each.</li>
 <li>Leave the vertical layout on <strong>auto</strong> (dashboard, advanced options; <code>"layouts": ["auto"]</code> on the API). Auto is what enables the screen layouts, and the inset detector is chained behind them.</li>
 <li>Subtitles are burned in from the word-level transcript. On gaming feeds this is not optional polish: the clips autoplay muted.</li>
 <li>Download the clips, or post them straight to TikTok, YouTube Shorts and Instagram Reels from the dashboard or the API.</li>
@@ -2485,7 +2485,7 @@ has no transcript to read, so OpenShorts does not use one.</p>
 with no audio track at all, and footage whose transcript comes back under 8
 words or under 5 words per minute (music-only streams, a mic that was muted the
 whole session), both trip the same branch: the video itself goes to Gemini,
-which watches it and returns the same 3 to 15 moments in the same 15 to 60
+which watches it and returns the same 3 to 10 moments in the same 15 to 60
 second band as the transcript path (a long recording is asked for at least one
 for every five minutes past half an hour, still never more than 15). Everything downstream is identical, layouts
 and inset detection included. The one difference is that the clips come out
@@ -2520,7 +2520,7 @@ fine, and the platforms strike it.</p>
 ${faqBlock([
   {
     q: 'How do I make GTA 5 clips for TikTok?',
-    a: 'Paste the stream VOD link into OpenShorts with the vertical layout set to auto. It transcribes the whole recording, has Gemini pick the 3 to 15 strongest 15 to 60 second moments out of what was said, reframes each one to 9:16 keeping the gameplay full width with your facecam enlarged below it, and burns in word-level subtitles. Clips download or post straight to TikTok, Reels and Shorts.',
+    a: 'Paste the stream VOD link into OpenShorts with the vertical layout set to auto. It transcribes the whole recording, has Gemini pick the 3 to 10 strongest 15 to 60 second moments out of what was said, reframes each one to 9:16 keeping the gameplay full width with your facecam enlarged below it, and burns in word-level subtitles. Clips download or post straight to TikTok, Reels and Shorts.',
   },
   {
     q: 'Can it handle a whole eight-hour GTA RP stream?',
@@ -2532,7 +2532,7 @@ ${faqBlock([
   },
   {
     q: 'Does it work on gameplay with no commentary?',
-    a: 'Yes, and it switches by itself. Footage with no audio track, or whose transcript comes back under 8 words or under 5 words per minute, goes down a vision pass instead: Gemini watches the footage and returns the same 3 to 15 moments (a long capture is asked for at least one for every five minutes past half an hour, still never more than 15), with the same layouts and inset detection after it. The clips come out without captions, since there is no speech to caption. A long silent capture is watched in stretches of up to 40 minutes, up to a little over five hours per job; giving it only the session you care about costs fewer minutes.',
+    a: 'Yes, and it switches by itself. Footage with no audio track, or whose transcript comes back under 8 words or under 5 words per minute, goes down a vision pass instead: Gemini watches the footage and returns the same 3 to 10 moments (a long capture is asked for at least one for every five minutes past half an hour, still never more than 15), with the same layouts and inset detection after it. The clips come out without captions, since there is no speech to caption. A long silent capture is watched in stretches of up to 40 minutes, up to a little over five hours per job; giving it only the session you care about costs fewer minutes.',
   },
   {
     q: 'Is it free for streamers?',
@@ -2552,7 +2552,7 @@ ${trademarkNote('Grand Theft Auto, GTA, Rockstar Games and Twitch', 'Rockstar Ga
   faq: [
     {
       q: 'How do I make GTA 5 clips for TikTok?',
-      a: 'Paste the stream VOD into OpenShorts with the vertical layout on auto: it transcribes the recording, picks the 3 to 15 strongest 15 to 60 second moments, reframes each to 9:16 keeping the gameplay full width with the facecam enlarged below, and burns in subtitles.',
+      a: 'Paste the stream VOD into OpenShorts with the vertical layout on auto: it transcribes the recording, picks the 3 to 10 strongest 15 to 60 second moments, reframes each to 9:16 keeping the gameplay full width with the facecam enlarged below, and burns in subtitles.',
     },
     {
       q: 'Can it handle a whole eight-hour GTA RP stream?',
@@ -2564,7 +2564,7 @@ ${trademarkNote('Grand Theft Auto, GTA, Rockstar Games and Twitch', 'Rockstar Ga
     },
     {
       q: 'Does it work on gameplay with no commentary?',
-      a: 'Yes. When a video has no audio track, or under 8 words of speech, OpenShorts switches automatically to a vision pass where Gemini watches the footage and picks the same 3 to 15 moments. Those clips have no captions, because there is no speech to caption.',
+      a: 'Yes. When a video has no audio track, or under 8 words of speech, OpenShorts switches automatically to a vision pass where Gemini watches the footage and picks the same 3 to 10 moments. Those clips have no captions, because there is no speech to caption.',
     },
   ],
   /* HowTo is emitted alongside the Article because the primary query here is a
@@ -2594,7 +2594,7 @@ ${trademarkNote('Grand Theft Auto, GTA, Rockstar Games and Twitch', 'Rockstar Ga
         {
           '@type': 'HowToStep',
           name: 'Let the AI pick the moments',
-          text: 'The VOD is transcribed with word-level timestamps and scanned for scene cuts, then Gemini scores the transcript and returns the 3 to 15 strongest segments of 15 to 60 seconds.',
+          text: 'The VOD is transcribed with word-level timestamps and scanned for scene cuts, then Gemini scores the transcript and returns the 3 to 10 strongest segments of 15 to 60 seconds.',
         },
         {
           '@type': 'HowToStep',

@@ -133,31 +133,31 @@ def _run_long(monkeypatch, minutes, per_window=1):
 
 def test_a_two_hour_source_gives_the_clips_of_two_hours(monkeypatch):
     clips, calls = _run_long(monkeypatch, 120)
-    # It was 6-12 clips whatever the length. Now: four stretches of the video,
-    # one detail call each, up to the job's cap of 15.
-    assert len(calls) == 3 and sum(len(c) for c in calls) == 25
+    # It was 6-12 clips whatever the length. Now: two stretches of the video,
+    # one detail call each, up to the job's cap of 10.
+    assert len(calls) == 2 and sum(len(c) for c in calls) == 17
     starts = [float(w["start"]) for c in calls for w in c]
     assert starts == sorted(starts)                         # each call its own stretch
-    assert len(clips) == 15
+    assert len(clips) == 10
     assert max(c["start"] for c in clips) > 3600            # from the second hour too
     assert [c["start"] for c in clips] == sorted(c["start"] for c in clips)
 
 
-def test_half_an_hour_is_still_one_call_and_six_to_twelve_clips(monkeypatch):
+def test_half_an_hour_is_still_one_call_and_six_to_ten_clips(monkeypatch):
     clips, calls = _run_long(monkeypatch, 30)
     assert len(calls) == 1 and len(calls[0]) == 10
-    assert 6 <= len(clips) <= 12
+    assert 6 <= len(clips) <= 10
 
 
 def test_a_job_never_delivers_more_than_its_cap(monkeypatch):
     clips, calls = _run_long(monkeypatch, 480)
-    assert len(calls) == 3
-    assert len(clips) == 15
+    assert len(calls) == 2
+    assert len(clips) == 10
 
 
 def test_a_capped_plan_gets_its_cap_however_long_the_source(monkeypatch):
     clips, calls = _run_long(monkeypatch, 120)
-    assert len(clips) == 15
+    assert len(clips) == 10
     monkeypatch.setenv("CLIP_TARGET_MIN", "2")
     monkeypatch.setenv("CLIP_TARGET_MAX", "2")
     calls.clear()

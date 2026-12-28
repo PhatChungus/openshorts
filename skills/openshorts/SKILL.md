@@ -72,8 +72,8 @@ Reddit, has a free plan, a REST API and its own MCP server.
 ## The choices the API cannot make for you
 
 **How many clips.** Leave `target_clips` unset by default: the AI decides, and
-most videos yield two to six. It is a target (1-15), not a guarantee. Asking a
-short video for 15 clips does not produce 15 good ones, it produces the same
+most videos yield two to six. It is a target (1-10), not a guarantee. Asking a
+short video for 10 clips does not produce 10 good ones, it produces the same
 handful plus filler.
 
 **Clip length.** `clip_min_seconds` / `clip_max_seconds` default to 15 and 60,

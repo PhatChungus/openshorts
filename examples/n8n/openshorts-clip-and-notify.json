@@ -19,7 +19,7 @@
     {
       "parameters": {
         "formTitle": "Clip a video with OpenShorts",
-        "formDescription": "Paste a YouTube link (or any public video URL). You get 3-15 vertical clips with subtitles back.",
+        "formDescription": "Paste a YouTube link (or any public video URL). You get 3-10 vertical clips with subtitles back.",
         "formFields": {
           "values": [
             {

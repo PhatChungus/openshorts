@@ -5,7 +5,7 @@ import SiteNav from './components/SiteNav';
 import { useAuth } from './contexts/AuthContext';
 import './landing.css';
 
-const APPARATUS_CALLOUTS = ['RATIO · 9:16', 'CLIPS · 3–15', 'HOOK · AUTO', 'SUBS · WORD-LEVEL'];
+const APPARATUS_CALLOUTS = ['RATIO · 9:16', 'CLIPS · 3–10', 'HOOK · AUTO', 'SUBS · WORD-LEVEL'];
 
 // Real clips OpenShorts made from Creative Commons (CC BY) sources. `video` is
 // the original and the clip side by side, in sync; `vertical` is the clip on
@@ -415,7 +415,7 @@ export default function Landing({ onLaunchApp }) {
     {
       icon: Sparkles,
       title: "AI Viral Moment Detection",
-      description: "Google Gemini Helium scores your transcript and scenes to find the 3-15 most engaging moments. Automatic AI clipping, no manual scrubbing."
+      description: "Google Gemini Helium scores your transcript and scenes to find the 3-10 most engaging moments. Automatic AI clipping, no manual scrubbing."
     },
     {
       icon: Scissors,
@@ -481,7 +481,7 @@ export default function Landing({ onLaunchApp }) {
 
   const steps = [
     { title: "Upload a Long-Form Video", description: "Drop any video file you own — podcasts, webinars, livestreams, interviews." },
-    { title: "AI Detects the Best Viral Moments", description: "Google Gemini Helium finds 3-15 high-potential clips of 15-60 seconds." },
+    { title: "AI Detects the Best Viral Moments", description: "Google Gemini Helium finds 3-10 high-potential clips of 15-60 seconds." },
     { title: "Smart Cropping to Vertical 9:16", description: "AI reframes to vertical with face tracking — subjects stay centered." },
     { title: "Add Subtitles, Hooks & Effects", description: "Auto subtitles, hook overlays and AI effects. Optional dubbing with your own ElevenLabs key." },
     { title: "Download or Post to Social Media", description: "Export your clips or post directly to TikTok, Instagram Reels, and YouTube Shorts." }
@@ -502,7 +502,7 @@ export default function Landing({ onLaunchApp }) {
     },
     {
       question: "How many clips do I get from one video?",
-      answer: "From 3 for a short video to 6 to 12 for half an hour, and more for a longer one: at least one clip for every five minutes, up to 15 per video. Each is 15 to 60 seconds long. The AI scores every moment of the video and keeps the ones that hold up as standalone clips, so the number depends on the source, not on a fixed quota."
+      answer: "From 3 for a short video to 6 to 10 for half an hour, and more for a longer one: at least one clip for every five minutes, up to 10 per video. Each is 15 to 60 seconds long. The AI scores every moment of the video and keeps the ones that hold up as standalone clips, so the number depends on the source, not on a fixed quota."
     },
     {
       question: "Can I clip someone else's YouTube video?",
@@ -538,7 +538,7 @@ export default function Landing({ onLaunchApp }) {
     },
     {
       question: "What AI does OpenShorts use for viral moment detection?",
-      answer: "OpenShorts uses Google Gemini Helium, Google's latest multimodal AI model, for viral moment detection and title generation. The AI receives the full video transcript with timestamps, scene boundary data from PySceneDetect, and analyzes engagement patterns to identify the 3-15 most shareable moments. Each clip is scored based on emotional impact, hook strength, and viral potential — similar to how platforms like TikTok and YouTube rank content."
+      answer: "OpenShorts uses Google Gemini Helium, Google's latest multimodal AI model, for viral moment detection and title generation. The AI receives the full video transcript with timestamps, scene boundary data from PySceneDetect, and analyzes engagement patterns to identify the 3-10 most shareable moments. Each clip is scored based on emotional impact, hook strength, and viral potential — similar to how platforms like TikTok and YouTube rank content."
     },
     {
       question: "Can OpenShorts translate and dub videos into other languages?",
@@ -584,7 +584,7 @@ export default function Landing({ onLaunchApp }) {
             </h1>
 
             <p className="hero-description text-muted max-w-2xl mb-8 leading-relaxed lowercase">
-              paste a youtube link or upload a podcast, stream or interview. the ai picks the 3 to 15 moments worth posting,
+              paste a youtube link or upload a podcast, stream or interview. the ai picks the 3 to 10 moments worth posting,
               reframes them to 9:16 around the people talking, and burns in the captions. ready for tiktok, reels and shorts in minutes.
             </p>
 

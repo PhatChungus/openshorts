@@ -23,7 +23,7 @@ word-by-word captions and an AI-written title. A job takes minutes.
 
 ## Options worth setting only when asked
 
-- `target_clips` (1-15): a target, not a guarantee. Leave it unset by default.
+- `target_clips` (1-10): a target, not a guarantee. Leave it unset by default.
 - `clip_min_seconds` / `clip_max_seconds`: default 15 and 60; the max must be at
   least 5 s above the min.
 - `auto_hook=false` removes the title burned over the first seconds.
