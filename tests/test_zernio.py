@@ -158,6 +158,7 @@ def test_several_channels_need_a_choice(fake, tmp_path, clip_files):
     assert not fake.posts
     _upload(tmp_path, clip_files, account="acc2")
     assert {b["platforms"][0]["accountId"] for b in fake.posts.values()} == {"acc2"}
+    assert zernio.public_state(str(tmp_path), 3)["account_id"] == "acc2"
 
 
 def test_a_video_youtube_refused_says_why_and_can_be_retried(fake, tmp_path, clip_files):

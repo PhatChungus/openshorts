@@ -215,7 +215,9 @@ def public_state(job_dir, total):
             "url": (f"https://studio.youtube.com/video/{video_id}/edit"
                     if _VIDEO_ID_RE.match(video_id) else None),
         })
-    return {"clips": clips, "error": state.get("error")}
+    account = str(state.get("account_id") or "")
+    return {"clips": clips, "error": state.get("error"),
+            "account_id": account if ACCOUNT_ID_RE.match(account) else None}
 
 
 # --- one clip -----------------------------------------------------------------
@@ -317,6 +319,7 @@ async def upload_job(job_dir, job_id, clips, key, account_id=None):
         async with _client() as client:
             try:
                 account_id = await pick_account(key, account_id)
+                state["account_id"] = account_id
                 for i, (clip, path) in enumerate(clips):
                     rec = state["clips"].setdefault(str(i), {})
                     if rec.get("status") == "done":

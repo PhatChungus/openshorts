@@ -9,6 +9,8 @@ import { clipProgress, FREE_CLIPS_PER_VIDEO, FREE_CLIPS_QUIET, MAX_CLIPS_PER_VID
 // import Gallery from './components/Gallery';
 import ThumbnailStudio from './components/ThumbnailStudio';
 import ZernioCard from './components/ZernioCard';
+import ZernioPicker from './components/ZernioPicker';
+import useZernioAccounts from './lib/useZernioAccounts';
 import ZernioUploads from './components/ZernioUploads';
 import SaaShortsTab from './components/SaaShortsTab';
 import UGCGallery from './components/UGCGallery';
@@ -1073,6 +1075,13 @@ function App() {
   // then sends the clip passes there with nothing to fall back on.
   const openRouterReady = !billingEnabled && llmProvider === 'openrouter' && (!!openRouterKey || !!serverKeys.openRouter);
   const zernioReady = !billingEnabled && (!!zernioKey || !!serverKeys.zernio);
+  const zernio = useZernioAccounts(zernioKey, zernioReady);
+  useEffect(() => {
+    const list = zernio.accounts;
+    if (!list) return;
+    // The only channel is the choice; one that is gone no longer is.
+    setZernioAccount((id) => (list.length === 1 ? list[0].id : (list.some((a) => a.id === id) ? id : '')));
+  }, [zernio.accounts]);
   const geminiOk = !!apiKey || !!localLlm || serverGeminiKey || openRouterReady;
   const uploadPostOk = !!uploadPostKey || uploadPostOptional || serverKeys.uploadPost;
   const keysMissing = !billingEnabled && (!geminiOk || !uploadPostOk);
@@ -2103,6 +2112,7 @@ function App() {
 
               {!billingEnabled && (
                 <ZernioCard
+                  zernio={zernio}
                   zernioKey={zernioKey}
                   onKeyChange={setZernioKey}
                   serverKey={serverKeys.zernio}
@@ -2459,7 +2469,19 @@ function App() {
                   )}
                 </div>
 
-                <MediaInput onProcess={handleProcess} isProcessing={status === 'processing'} />
+                <MediaInput
+                  onProcess={handleProcess}
+                  isProcessing={status === 'processing'}
+                  destination={zernioReady && (
+                    <ZernioPicker
+                      zernio={zernio}
+                      account={zernioAccount}
+                      onAccountChange={setZernioAccount}
+                      auto={zernioAuto}
+                      onAutoChange={setZernioAuto}
+                    />
+                  )}
+                />
 
                 <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-muted text-xs sm:text-sm">
                   <span className="flex items-center gap-2"><Youtube size={16} /> YouTube</span>
@@ -2796,7 +2818,7 @@ function App() {
                       </div>
                     )}
                     {zernioReady && status === 'complete' && jobId && (
-                      <ZernioUploads jobId={jobId} zernioKey={zernioKey} account={zernioAccount} />
+                      <ZernioUploads jobId={jobId} zernioKey={zernioKey} accounts={zernio.accounts} account={zernioAccount} />
                     )}
                     {/* Self-host only: cloud archives clips to the video library,
                         here they really are gone once the retention sweep runs. */}

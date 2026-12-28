@@ -12,10 +12,11 @@ const LABEL = {
 
 // Above the finished clips: how their upload to YouTube (private) is going, a
 // Studio link for each, and a button for the ones that are not there yet.
-export default function ZernioUploads({ jobId, zernioKey, account }) {
+export default function ZernioUploads({ jobId, zernioKey, accounts, account }) {
   const [state, setState] = useState(null);
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [picked, setPicked] = useState('');
 
   const refresh = useCallback(async () => {
     try {
@@ -24,7 +25,7 @@ export default function ZernioUploads({ jobId, zernioKey, account }) {
     } catch (_) { /* the next poll tries again */ }
   }, [jobId]);
 
-  useEffect(() => { setState(null); setError(''); refresh(); }, [refresh]);
+  useEffect(() => { setState(null); setError(''); setPicked(''); refresh(); }, [refresh]);
   const active = !!state?.active;
   useEffect(() => {
     if (!active) return undefined;
@@ -37,6 +38,11 @@ export default function ZernioUploads({ jobId, zernioKey, account }) {
   const total = state.clips.length;
   const shown = state.clips.filter((c) => c.status !== 'waiting');
 
+  // This video's own channel first: the picker may be on another one by now.
+  const list = accounts || [];
+  const target = [picked, state.account_id, account].find((id) => id && list.some((a) => a.id === id)) || '';
+  const sentTo = list.find((a) => a.id === state.account_id)?.name;
+
   const start = async () => {
     setStarting(true);
     setError('');
@@ -44,7 +50,7 @@ export default function ZernioUploads({ jobId, zernioKey, account }) {
       const res = await apiFetch(`/api/zernio/upload/${jobId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(zernioKey ? { 'X-Zernio-Key': zernioKey } : {}) },
-        body: JSON.stringify({ account_id: account || null }),
+        body: JSON.stringify({ account_id: target || null }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'The upload could not start.');
       await refresh();
@@ -62,12 +68,30 @@ export default function ZernioUploads({ jobId, zernioKey, account }) {
           {active ? <Loader2 size={14} className="animate-spin text-brass shrink-0" /> : <Youtube size={14} className="text-brass shrink-0" />}
           <span className="text-ink">
             {active ? 'Uploading to YouTube as private' : 'YouTube (private)'}: {done} of {total}
+            {sentTo && shown.length > 0 && <span className="text-muted"> · {sentTo}</span>}
           </span>
         </div>
         {!active && done < total && (
-          <button onClick={start} disabled={starting} className="btn-quiet shrink-0 text-xs py-1.5 px-3 lowercase">
-            {shown.length ? 'upload the rest' : 'upload to youtube as private'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {list.length > 1 && (
+              <select
+                aria-label="YouTube channel"
+                value={target}
+                onChange={(e) => setPicked(e.target.value)}
+                className="input-field !w-auto max-w-full text-xs py-1.5"
+              >
+                {!target && <option value="">Choose a channel…</option>}
+                {list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            )}
+            <button
+              onClick={start}
+              disabled={starting || (list.length > 1 && !target)}
+              className="btn-quiet shrink-0 text-xs py-1.5 px-3 lowercase"
+            >
+              {shown.length ? 'upload the rest' : 'upload to youtube as private'}
+            </button>
+          </div>
         )}
       </div>
       {(error || state.error) && <p role="alert" className="mt-2 text-xs text-warn">{error || state.error}</p>}

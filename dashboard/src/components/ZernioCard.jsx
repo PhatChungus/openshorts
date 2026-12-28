@@ -1,44 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { Youtube } from 'lucide-react';
 import KeyInput from './KeyInput';
-import { apiFetch } from '../lib/api';
 
 // Settings › YouTube auto-upload (self-host): the user's Zernio key, which
 // channel, and whether every new job uploads its clips by itself. Uploads are
 // always private: the server has no other setting.
 export default function ZernioCard({
-  zernioKey, onKeyChange, serverKey, account, onAccountChange, auto, onAutoChange,
+  zernio, zernioKey, onKeyChange, serverKey, account, onAccountChange, auto, onAutoChange,
 }) {
-  const [accounts, setAccounts] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { accounts, error, loading, reload } = zernio;
   const ready = !!zernioKey || serverKey;
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await apiFetch('/api/zernio/accounts', {
-        headers: zernioKey ? { 'X-Zernio-Key': zernioKey } : {},
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || 'Could not read your Zernio accounts.');
-      const list = data.accounts || [];
-      setAccounts(list);
-      // The only channel is the choice; one that is gone no longer is.
-      if (list.length === 1) onAccountChange(list[0].id);
-      else if (!list.some((a) => a.id === account)) onAccountChange('');
-    } catch (e) {
-      setAccounts(null);
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zernioKey]);
-
-  useEffect(() => { if (ready) load(); }, [ready, load]);
-
   const chosen = (accounts || []).find((a) => a.id === account);
 
   return (
@@ -81,7 +52,7 @@ export default function ZernioCard({
             )}
             {accounts && accounts.length > 0 && (
               <div>
-                <label htmlFor="zernio-channel" className="block text-sm text-muted mb-2">Channel</label>
+                <label htmlFor="zernio-channel" className="block text-sm text-muted mb-2">Channel (you can change it for each video)</label>
                 <select
                   id="zernio-channel"
                   value={account}
@@ -104,10 +75,10 @@ export default function ZernioCard({
               Upload every new video&apos;s clips automatically (private)
             </label>
             <div className="flex gap-2">
-              <button onClick={load} disabled={loading} className="btn-quiet py-1.5 px-3 text-xs">refresh channels</button>
+              <button onClick={reload} disabled={loading} className="btn-quiet py-1.5 px-3 text-xs">refresh channels</button>
               {zernioKey && (
                 <button
-                  onClick={() => { onKeyChange(''); onAccountChange(''); setAccounts(null); setError(''); }}
+                  onClick={() => { onKeyChange(''); onAccountChange(''); }}
                   className="btn-quiet py-1.5 px-3 text-xs"
                 >
                   remove key

@@ -19,7 +19,9 @@ title, description and hashtags (as tags) the model wrote.
 - **The key** lives in the job's memory only. The resume manifest carries the
   channel, not the key: after a restart the server's own key is used, or the
   user presses the button on the results page.
-- **Channel**: the chosen one, or the only one connected. With several and none
+- **Channel**: chosen per video on the clip generator (or "don't upload"), or
+  the only one connected; the results page can pick another for the clips that
+  are not up yet. With several and none
   chosen nothing is uploaded and the results page says so.
 - **Errors**: a refused clip keeps its reason and the others go on; a refused
   key, plan or account stops the run. An upload never fails the job.
