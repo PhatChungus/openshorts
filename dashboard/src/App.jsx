@@ -10,6 +10,7 @@ import { clipProgress, FREE_CLIPS_PER_VIDEO, FREE_CLIPS_QUIET, MAX_CLIPS_PER_VID
 import ThumbnailStudio from './components/ThumbnailStudio';
 import ZernioCard from './components/ZernioCard';
 import ZernioPicker from './components/ZernioPicker';
+import ColabShutdown from './components/ColabShutdown';
 import useZernioAccounts from './lib/useZernioAccounts';
 import ZernioUploads from './components/ZernioUploads';
 import SaaShortsTab from './components/SaaShortsTab';
@@ -34,7 +35,7 @@ import HistoryTab from './components/HistoryTab';
 import AutopilotTab from './components/AutopilotTab';
 import ProfileMenu from './components/ProfileMenu';
 import Modal from './components/ui/Modal';
-import { useAuth } from './contexts/AuthContext';
+import { useAuth, useColab } from './contexts/AuthContext';
 import { apiFetch, apiJson, QuotaError, QUOTA_WALL_EVENT, openQuotaWall } from './lib/api';
 import { SOCIAL_PLATFORMS } from './lib/socialPlatforms';
 import { track } from './lib/analytics';
@@ -368,6 +369,8 @@ function App() {
     return stored ? decrypt(stored) : '';
   });
   const [zernioAccount, setZernioAccount] = useState(() => localStorage.getItem('zernioAccount_v1') || '');
+  // Colab: shut the machine down once the clips are on YouTube.
+  const [colabOff, setColabOff] = useState(() => localStorage.getItem('colabOff_v1') !== '0');
   const [zernioAuto, setZernioAuto] = useState(() => localStorage.getItem('zernioAuto_v1') !== '0');
 
   const [uploadUserId, setUploadUserId] = useState(() => localStorage.getItem('uploadUserId') || '');
@@ -890,7 +893,8 @@ function App() {
     else localStorage.removeItem('zernioKey_v1');
     localStorage.setItem('zernioAccount_v1', zernioAccount);
     localStorage.setItem('zernioAuto_v1', zernioAuto ? '1' : '0');
-  }, [zernioKey, zernioAccount, zernioAuto]);
+    localStorage.setItem('colabOff_v1', colabOff ? '1' : '0');
+  }, [zernioKey, zernioAccount, zernioAuto, colabOff]);
 
   useEffect(() => {
     if ((uploadPostKey || isManaged || serverKeys.uploadPost) && userProfiles.length === 0) {
@@ -1075,6 +1079,7 @@ function App() {
   // then sends the clip passes there with nothing to fall back on.
   const openRouterReady = !billingEnabled && llmProvider === 'openrouter' && (!!openRouterKey || !!serverKeys.openRouter);
   const zernioReady = !billingEnabled && (!!zernioKey || !!serverKeys.zernio);
+  const colab = useColab();
   const zernio = useZernioAccounts(zernioKey, zernioReady);
   useEffect(() => {
     const list = zernio.accounts;
@@ -1372,6 +1377,7 @@ function App() {
         llm_model: useOpenRouter && openRouterModel ? openRouterModel : null,
         zernio_upload: useZernio ? '1' : null,
         zernio_account_id: useZernio && zernioAccount ? zernioAccount : null,
+        colab_off: useZernio && colab && colabOff ? '1' : null,
       };
 
       if (data.type === 'url') {
@@ -2479,6 +2485,9 @@ function App() {
                       onAccountChange={setZernioAccount}
                       auto={zernioAuto}
                       onAutoChange={setZernioAuto}
+                      colab={colab}
+                      colabOff={colabOff}
+                      onColabOffChange={setColabOff}
                     />
                   )}
                 />
@@ -3087,6 +3096,7 @@ function App() {
           onClose={() => setShowTrialUpgrade(false)}
         />
       )}
+      {colab && <ColabShutdown />}
     </div>
   );
 }

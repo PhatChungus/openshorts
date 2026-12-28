@@ -116,6 +116,7 @@ Ingest (yt-dlp or upload) → transcription (word timestamps) → scene detectio
 - yt-dlp and server-side scrapes run inside `ssrf_guard.guarded()`: redirects and DNS answers are checked at connect time, not only the submitted URL.
 
 **Zernio uploads (self-host)**
+- The Colab runtime is turned off (`colab_shutdown.py`) only when nothing runs and every finished clip of every job is on YouTube or booked in Zernio: deleting it wipes the files. A clip that exists only there keeps it on.
 - `zernio.py` only ever uploads as `private`, said both for the post and the YouTube destination (Zernio's default is public): never an option, a request field or an env var. The user's key stays in memory: never in the manifest, the state file or a log.
 
 **Billing, account, privacy**

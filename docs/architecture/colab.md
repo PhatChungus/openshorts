@@ -7,6 +7,9 @@ install, open the dashboard, so Run all never mounts Drive or asks for a file.
 the launcher for anyone who calls them from a cell of their own. The image and docker-compose are untouched: Colab
 is a second way to run the same code, not a fork of it.
 
+Cell 3 ends in `osc.wait()`, which can delete the runtime when the dashboard is
+done: see `zernio.md`.
+
 ## What differs from the image, and how it is bridged
 
 | Image | Colab | Bridge |

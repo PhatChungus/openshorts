@@ -241,3 +241,45 @@ def test_the_manifest_keeps_the_channel_never_the_key(job):
     app_module._write_resume_manifest(JOB, ["x"], 0, None, None, False, zernio_account="acc1")
     text = open(os.path.join(app_module.OUTPUT_DIR, JOB, app_module._RESUME_FILE)).read()
     assert json.loads(text)["zernio_account"] == "acc1" and KEY not in text
+
+
+# --- the channel's day is full ------------------------------------------------
+
+LIMIT = {"status": "failed", "error": {"message": "YouTube daily upload limit reached for this channel. "
+                                                  "Please try again tomorrow."}}
+
+
+def test_clips_over_the_daily_limit_are_scheduled_private(fake, tmp_path, clip_files, monkeypatch):
+    legs = {"post1": fake.leg, "post2": LIMIT, "post3": LIMIT}
+    real = Fake.__call__
+
+    def by_post(self, req):
+        name = req.url.path.rsplit("/", 1)[1]
+        if req.method == "GET" and name.startswith("post") and name != "posts":
+            self.leg = legs.get(name, {"status": "pending"})
+        return real(self, req)
+    monkeypatch.setattr(Fake, "__call__", by_post)
+    state = _upload(tmp_path, clip_files)
+    assert [state["clips"][k]["status"] for k in "012"] == ["done", "scheduled", "scheduled"]
+    assert len(fake.puts) == 3                    # the files are not sent again
+    later = [fake.posts["post4"], fake.posts["post5"]]
+    for body in later:
+        assert "publishNow" not in body and body["scheduledFor"].endswith("Z")
+        assert body["visibility"] == body["platforms"][0]["platformOptions"]["visibility"] == "private"
+    assert later[0]["scheduledFor"] < later[1]["scheduledFor"]
+    assert zernio.clips_left(str(tmp_path), 3) == 0
+    _upload(tmp_path, clip_files)                 # looks again, posts nothing new
+    assert len(fake.posts) == 5 and zernio.clips_left(str(tmp_path), 3) == 0
+
+
+def test_a_schedule_that_is_refused_too_is_not_taken_care_of(fake, tmp_path, clip_files):
+    fake.leg = LIMIT
+    state = _upload(tmp_path, clip_files[:1])
+    assert state["clips"]["0"]["status"] == "failed"
+    assert zernio.clips_left(str(tmp_path), 1) == 1
+
+
+def test_other_failures_are_not_scheduled(fake, tmp_path, clip_files):
+    fake.leg = {"status": "failed", "error": {"message": "Video too long"}}
+    _upload(tmp_path, clip_files[:1])
+    assert len(fake.posts) == 1

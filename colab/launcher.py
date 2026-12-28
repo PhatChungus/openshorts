@@ -41,6 +41,9 @@ API_CODE = HOME / "server.code"        # the commit the running API started from
 DASHBOARD_BUILT = HOME / "dashboard.built"  # the dashboard sources dist/ was built from
 PORT = int(os.environ.get("OPENSHORTS_COLAB_PORT", "8000"))
 DRIVE_ROOT = Path("/content/drive")
+# The files the API and wait() talk through (colab_shutdown.py on the API side).
+WATCHING = HOME / "colab.watching"
+SHUTDOWN = HOME / "colab.shutdown"
 
 # Colab already has these (torch/torchvision with its CUDA, the CUDA libs) or
 # the Colab build does not use them (jax: only mediapipe 0.10.14 wanted it).
@@ -152,6 +155,7 @@ def server_env(base, settings, *, repo=REPO, venv=VENV, cache=CACHE, port=PORT,
         "VIRTUAL_ENV": str(venv),
         # Clips need only Gemini here; the Upload-Post key is for posting.
         "UPLOAD_POST_OPTIONAL": "1",
+        "COLAB_WATCH_DIR": str(HOME),
     })
     # Bound CPU/RAM/VRAM on Colab's 2-vCPU / ~12 GB RAM / 15 GB T4 VM so a
     # heavy render cannot starve uvicorn or OOM-kill the API process.
@@ -567,6 +571,51 @@ def start(wait=180, view="notebook", height=900):
                      ' &nbsp;(only you can open it; if it shows an error, use view="notebook")'))
         return url
     return None
+
+
+def wait(every=5):
+    """Keep the cell running next to the dashboard, and delete this Colab
+    runtime when the dashboard asks for it ("shut down Colab when done"): only
+    code in the notebook itself can do that. Stopping the cell stops nothing
+    else: the dashboard and its jobs go on, Colab just stays on after them."""
+    if not in_colab():
+        return
+    SHUTDOWN.unlink(missing_ok=True)
+    _say("👀 Leave this cell running: it shuts Colab down after the uploads, if the dashboard asks.")
+    failed = False
+    try:
+        while True:
+            WATCHING.touch()
+            if SHUTDOWN.exists():
+                break
+            if not _running_pid():
+                _say("⚠️ The dashboard stopped. Its last log lines:")
+                logs(40)
+                return
+            time.sleep(every)
+        try:
+            failed = bool(json.loads(SHUTDOWN.read_text()).get("failed"))
+        except (OSError, ValueError):
+            pass
+    except KeyboardInterrupt:
+        _say("⏸️ Stopped watching: Colab will NOT shut down by itself. The dashboard keeps "
+             "running; run this cell again to watch again.")
+        return
+    finally:
+        WATCHING.unlink(missing_ok=True)
+    if failed:
+        _say("❌ The video made no clips. The last log lines, before they are gone:")
+        logs(60)
+    else:
+        _say("✅ Every clip is on YouTube (private) or scheduled in Zernio.")
+    _say("🔌 Shutting this Colab runtime down.")
+    time.sleep(3)              # let the lines above reach the notebook
+    try:
+        from google.colab import runtime
+        runtime.unassign()
+    except Exception as e:
+        _say(f"⚠️ Colab refused ({type(e).__name__}). Do it by hand: Runtime > Disconnect and "
+             "delete runtime.")
 
 
 def logs(lines=60, show=True):

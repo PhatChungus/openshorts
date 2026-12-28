@@ -8,6 +8,7 @@ const LABEL = {
   publishing: 'YouTube is processing…',
   done: 'private on your channel',
   failed: 'failed',
+  scheduled: 'scheduled',
 };
 
 // Above the finished clips: how their upload to YouTube (private) is going, a
@@ -36,6 +37,7 @@ export default function ZernioUploads({ jobId, zernioKey, accounts, account }) {
   if (!state || !state.clips.length) return null;
   const done = state.clips.filter((c) => c.status === 'done').length;
   const total = state.clips.length;
+  const later = state.clips.filter((c) => c.status === 'scheduled').length;
   const shown = state.clips.filter((c) => c.status !== 'waiting');
 
   // This video's own channel first: the picker may be on another one by now.
@@ -67,11 +69,11 @@ export default function ZernioUploads({ jobId, zernioKey, accounts, account }) {
         <div className="flex items-center gap-2 flex-1 min-w-0">
           {active ? <Loader2 size={14} className="animate-spin text-brass shrink-0" /> : <Youtube size={14} className="text-brass shrink-0" />}
           <span className="text-ink">
-            {active ? 'Uploading to YouTube as private' : 'YouTube (private)'}: {done} of {total}
+            {active ? 'Uploading to YouTube as private' : 'YouTube (private)'}: {done} of {total}{later > 0 && `, ${later} scheduled`}
             {sentTo && shown.length > 0 && <span className="text-muted"> · {sentTo}</span>}
           </span>
         </div>
-        {!active && done < total && (
+        {!active && done + later < total && (
           <div className="flex flex-wrap items-center gap-2">
             {list.length > 1 && (
               <select
@@ -105,7 +107,9 @@ export default function ZernioUploads({ jobId, zernioKey, accounts, account }) {
                   review in Studio <ExternalLink size={10} />
                 </a>
               ) : (
-                <span className={c.status === 'failed' ? 'text-warn' : 'text-muted'}>{LABEL[c.status] || c.status}</span>
+                <span className={c.status === 'failed' ? 'text-warn' : 'text-muted'}>{c.status === 'scheduled' && c.scheduled_for
+                  ? `daily limit reached: Zernio uploads it ${new Date(c.scheduled_for).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`
+                  : (LABEL[c.status] || c.status)}</span>
               )}
               {c.error && <span className="text-warn">{c.error}</span>}
             </li>

@@ -41,6 +41,9 @@ const NO_SERVER_KEYS = { uploadPost: false, elevenLabs: false, fal: false, openR
 // with either. Never the keys, only yes/no; all false outside the provider.
 // eslint-disable-next-line react-refresh/only-export-components
 export const useServerKeys = () => useContext(AuthContext)?.serverKeys || NO_SERVER_KEYS;
+// Running on a Colab VM, which the dashboard can shut down when it is done.
+// eslint-disable-next-line react-refresh/only-export-components
+export const useColab = () => !!useContext(AuthContext)?.colab;
 
 export function AuthProvider({ children }) {
   const [config, setConfig] = useState({ billingEnabled: false, googleAuthEnabled: false });
@@ -233,6 +236,7 @@ export function AuthProvider({ children }) {
     localLlm: config.localLlm || null,
     serverGeminiKey: !!config.serverGeminiKey,
     uploadPostOptional: !!config.uploadPostOptional,
+    colab: !!config.colab,
     serverKeys: {
       uploadPost: !!config.serverKeys?.uploadPost,
       elevenLabs: !!config.serverKeys?.elevenLabs,

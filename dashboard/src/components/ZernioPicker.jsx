@@ -4,8 +4,9 @@ import { Youtube } from 'lucide-react';
 const OFF = 'off';
 
 // On the clip generator: which YouTube channel this video's clips go to, or
-// none. Remembered for the next video.
-export default function ZernioPicker({ zernio, account, onAccountChange, auto, onAutoChange }) {
+// none. Remembered for the next video. On Colab, also whether the machine is
+// shut down afterwards.
+export default function ZernioPicker({ zernio, account, onAccountChange, auto, onAutoChange, colab, colabOff, onColabOffChange }) {
   const { accounts, error, loading, reload } = zernio;
   const list = accounts || [];
 
@@ -38,6 +39,25 @@ export default function ZernioPicker({ zernio, account, onAccountChange, auto, o
       </div>
       {list.length > 0 && auto && !account && (
         <p className="mt-2 text-xs text-warn">Choose a channel, or nothing is uploaded.</p>
+      )}
+      {colab && list.length > 0 && auto && (
+        <>
+          <label className="mt-3 flex items-center gap-2 text-xs text-ink2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={colabOff}
+              onChange={(e) => onColabOffChange(e.target.checked)}
+              className="w-4 h-4 shrink-0 accent-[var(--color-accent)] cursor-pointer"
+            />
+            shut down Colab when done
+          </label>
+          {colabOff && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              Deletes this Colab runtime once every clip is on YouTube or scheduled for the next day.
+              It stays on if a clip could not be uploaded. Leave the notebook tab open.
+            </p>
+          )}
+        </>
       )}
     </div>
   );

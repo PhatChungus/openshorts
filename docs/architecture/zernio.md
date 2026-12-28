@@ -27,3 +27,19 @@ title, description and hashtags (as tags) the model wrote.
   key, plan or account stops the run. An upload never fails the job.
 - **Routes**: `GET /api/zernio/accounts`, `GET /api/zernio/status/{job_id}`,
   `POST /api/zernio/upload/{job_id}` (uploads what is not there yet).
+- **Full day**: a clip YouTube refuses for the channel's daily upload limit is
+  posted again with `scheduledFor` from 25 hours later, 10 a day, from the file
+  Zernio already has. A private video stays private at its time; only a public
+  one is released by a schedule.
+
+## Colab: shutting the machine down (`colab_shutdown.py`)
+
+`/api/process` takes `colab_off=1` next to `zernio_upload`. `launcher.wait()`
+(end of cell 3) touches `colab.watching` while the cell runs. The API looks
+every 3 s: with nothing running and no clip of any job left only on this
+machine (not `done`, not `scheduled`), it counts down 3 minutes (10 when the
+job made nothing), then writes `colab.shutdown`, and the launcher calls
+`google.colab.runtime.unassign()` from the kernel. The dashboard shows the
+countdown with "keep it running" (`POST /api/colab/keep`). A clip that could
+not be uploaded gets two more goes, then keeps the machine on. The flag is not
+in the resume manifest: after a restart of the API Colab stays on.

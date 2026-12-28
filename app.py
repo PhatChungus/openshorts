@@ -6187,6 +6187,9 @@ async def get_config(response: Response):
         # Self-host only: the OpenRouter model a job uses when it asks for
         # OpenRouter without naming one (OPENROUTER_MODEL or the built-in).
         "openRouterModel": None if BILLING_ENABLED else llm_route.provider_model("openrouter"),
+        # Running on a Colab VM (colab/launcher.py): it can be turned off when
+        # every clip is on YouTube (colab_shutdown.py).
+        "colab": not BILLING_ENABLED and bool(colab_shutdown.folder()),
     }
 
 async def _probe_youtube_quality(url: str) -> dict:
@@ -6600,6 +6603,7 @@ async def process_endpoint(
     llm_model: Optional[str] = Form(None),
     zernio_upload: Optional[str] = Form(None),
     zernio_account_id: Optional[str] = Form(None),
+    colab_off: Optional[str] = Form(None),
 ):
     api_key = await resolve_gemini(request)
     # Self-host with an OpenAI-compatible server configured (or OpenRouter
@@ -6644,6 +6648,7 @@ async def process_endpoint(
         llm_model = body.get("llm_model")
         zernio_upload = body.get("zernio_upload")
         zernio_account_id = body.get("zernio_account_id")
+        colab_off = body.get("colab_off")
 
     # The text model for the clip passes: refused here, before anything is
     # written, when OpenRouter is asked for without a key or a usable model id.
@@ -6981,7 +6986,12 @@ async def process_endpoint(
         'topup': bool(getattr(request.state, "queue_topup", False)),
         # {"key", "account_id"} or None; the key lives only here, in memory.
         'zernio': zernio_job,
+        # Colab: turn the VM off once this job's clips are on YouTube.
+        'colab_off': bool(zernio_job and colab_shutdown.folder()
+                          and str(colab_off or "").strip().lower() in ("1", "true", "yes")),
     }
+    if jobs[job_id]['colab_off']:
+        _colab_watch()
     _end_job_dir(job_id)  # `jobs` keeps it live now
 
     # Persist the owner so recovered jobs keep their multi-tenant guard after a
@@ -9851,6 +9861,7 @@ def _post_video_blocking(url, headers, data, file_path, filename, timeout):
 
 import social_platforms
 import zernio
+import colab_shutdown
 from social_platforms import YOUTUBE_TITLE_MAX, youtube_title  # noqa: F401  (re-exported)
 
 
@@ -10256,6 +10267,81 @@ async def _zernio_deliver(job_id, job):
               "upload from the results page.")
         return
     await _zernio_run(job_id, job, choice["key"], choice.get("account_id"))
+    # Nobody is there to press the button: what failed for a passing reason
+    # gets two more goes before the machine is kept on for it.
+    for _ in range(2):
+        if not job.get('colab_off') or not _clips_left(job_id, job):
+            return
+        await asyncio.sleep(60)
+        await _zernio_run(job_id, job, choice["key"], choice.get("account_id"))
+
+
+# --- Colab: turn the VM off when every clip is on YouTube (colab_shutdown.py) ---
+
+_colab_countdown = colab_shutdown.Countdown()
+_colab_task = None
+
+
+def _clips_left(job_id, job):
+    clips = (job.get('result') or {}).get('clips') or []
+    return zernio.clips_left(os.path.join(OUTPUT_DIR, job_id), len(clips))
+
+
+def _colab_busy():
+    return bool(_running_jobs or _delivering_jobs or _zernio_active
+                or any(_job_dir_in_flight(j) for j in list(_dirs_in_flight))
+                or any(j.get("status") not in ("completed", "done", "failed")
+                       for j in [*saas_jobs.values(), *publish_jobs.values()]))
+
+
+def _colab_look(now):
+    """One look at everything; True once the runtime was asked to go."""
+    state, left = colab_shutdown.verdict(dict(jobs), _colab_busy(), _clips_left)
+    if _colab_countdown.tick(state, left, now, colab_shutdown.available()):
+        print("🔌 [colab] Every clip is on YouTube or scheduled: turning the runtime off.")
+        colab_shutdown.write_request(state)
+    return _colab_countdown.sent
+
+
+def _colab_watch():
+    global _colab_task
+    if _colab_task and not _colab_task.done():
+        return
+
+    async def watch():
+        while any(j.get('colab_off') for j in list(jobs.values())):
+            try:
+                if _colab_look(time.time()):
+                    return
+            except Exception as e:
+                print(f"⚠️ [colab] {type(e).__name__}: {e}")
+            await asyncio.sleep(3)
+        _colab_countdown.reset()
+
+    _colab_task = asyncio.create_task(watch())
+
+
+def _colab_only():
+    if BILLING_ENABLED or not colab_shutdown.folder():
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+@app.get("/api/colab")
+async def colab_status():
+    _colab_only()
+    return {"available": colab_shutdown.available(), **_colab_countdown.public(time.time())}
+
+
+@app.post("/api/colab/keep")
+async def colab_keep():
+    """Keep the runtime on: no job turns it off any more, until a new one asks."""
+    _colab_only()
+    if _colab_countdown.sent:
+        raise HTTPException(status_code=409, detail="Colab is already shutting down")
+    for job in jobs.values():
+        job['colab_off'] = False
+    _colab_countdown.reset()
+    return {"kept": True}
 
 
 async def _zernio_job(job_id, request):

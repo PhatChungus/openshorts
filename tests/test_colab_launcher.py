@@ -269,6 +269,7 @@ def test_new_tab_link_only_when_asked(monkeypatch):
 
 def test_notebook_opens_the_dashboard_with_its_height_slider():
     dash = next(c for c in _code_cells() if "osc.start(" in c)
+    assert dash.index("osc.start(height=HEIGHT)") < dash.index("osc.wait()")
     assert "osc.start(height=HEIGHT)" in dash and '#@param {type:"slider"' in dash
 
 

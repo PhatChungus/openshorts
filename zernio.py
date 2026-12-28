@@ -15,6 +15,7 @@ a second click goes on from there and never posts a clip twice. It never holds
 the key.
 """
 import asyncio
+import datetime
 import hashlib
 import json
 import os
@@ -32,6 +33,12 @@ POLL_SECONDS = 10.0
 POLL_MAX_SECONDS = 900.0
 DESCRIPTION_MAX_BYTES = 4900   # YouTube takes 5000 bytes
 TAGS_MAX_CHARS = 400           # YouTube takes 500 in all
+# A clip over the channel's daily upload limit is handed to Zernio with a time
+# to post it, so it no longer needs this machine.
+SCHEDULE_AFTER_HOURS = 25
+SCHEDULE_PER_DAY = 10
+SCHEDULE_GAP_MINUTES = 10
+SCHEDULE_CHECK_SECONDS = 30.0
 
 ACCOUNT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,20}$")
@@ -210,6 +217,7 @@ def public_state(job_dir, total):
         clips.append({
             "index": i,
             "status": rec.get("status") or "waiting",
+            "scheduled_for": rec.get("scheduled_for"),
             "title": rec.get("title"),
             "error": rec.get("error"),
             "url": (f"https://studio.youtube.com/video/{video_id}/edit"
@@ -218,6 +226,14 @@ def public_state(job_dir, total):
     account = str(state.get("account_id") or "")
     return {"clips": clips, "error": state.get("error"),
             "account_id": account if ACCOUNT_ID_RE.match(account) else None}
+
+
+def clips_left(job_dir, total):
+    """How many of the job's clips exist only here: neither on YouTube nor held
+    by Zernio with a time to post them."""
+    clips = load_state(job_dir)["clips"]
+    return sum(1 for i in range(total)
+               if (clips.get(str(i)) or {}).get("status") not in ("done", "scheduled"))
 
 
 # --- one clip -----------------------------------------------------------------
@@ -269,7 +285,13 @@ async def _create(client, key, account_id, job_id, index, clip, path, rec, save)
         rec["body"] = post_body(clip, account_id, done.get("url") or up["url"], name, size,
                                 f"openshorts-{job_id}-{index + 1}")
         rec["key"] = f"post-{tag}"
+        rec["sent"] = rec["body"]      # kept to schedule it if the day is full
         save()
+    await _send(client, key, rec)
+
+
+async def _send(client, key, rec):
+    """Create the post written down in ``rec``."""
     try:
         post = await _call(client, key, "POST", "/posts", body=rec["body"],
                            idempotency=rec["key"])
@@ -290,6 +312,8 @@ def _read_leg(rec, post):
     leg = next((p for p in post.get("platforms") or [] if p.get("platform") == "youtube"), {})
     status = leg.get("status")
     if status == "published":
+        rec.pop("sent", None)
+        rec.pop("scheduled_for", None)
         rec.update(status="done", video_id=leg.get("platformPostId"), error=None)
         seen = (leg.get("platformOptions") or {}).get("visibility") or post.get("visibility")
         if seen and seen != VISIBILITY:
@@ -299,8 +323,66 @@ def _read_leg(rec, post):
         why = (leg.get("error") or {}).get("message") or f"YouTube upload {status}"
         rec.update(status="failed", error=str(why)[:300])
         rec.pop("post_id", None)       # nothing on the channel: a retry posts anew
+        rec.pop("scheduled_for", None)
+        return True
+    if status == "pending" and (rec.get("scheduled_for") or "") > _iso(_now()):
+        rec.update(status="scheduled", error=None)
         return True
     return False
+
+
+def _now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def _iso(when):
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _day_is_full(rec):
+    why = str(rec.get("error") or "").lower()
+    return rec.get("status") == "failed" and "limit" in why and ("daily" in why or "upload limit" in why)
+
+
+async def _schedule_rest(client, key, state, save):
+    """Clips refused because the channel's day is full: posted again by Zernio
+    from tomorrow on, from the file it already has. Still private: Zernio keeps
+    a private video private at its time (only a public one is released)."""
+    full = [r for r in state["clips"].values() if _day_is_full(r) and r.get("sent")]
+    start = _now() + datetime.timedelta(hours=SCHEDULE_AFTER_HOURS)
+    booked = []
+    for n, rec in enumerate(full):
+        when = _iso(start + datetime.timedelta(days=n // SCHEDULE_PER_DAY,
+                                               minutes=n % SCHEDULE_PER_DAY * SCHEDULE_GAP_MINUTES))
+        tag = os.urandom(16).hex()
+        body = {k: v for k, v in rec["sent"].items() if k != "publishNow"}
+        body.update(scheduledFor=when, externalId=f"openshorts-later-{tag}")
+        # Written down before it is sent, like any other post.
+        rec.update(body=body, key=f"post-{tag}", scheduled_for=when)
+        save()
+        try:
+            await _send(client, key, rec)
+        except ZernioError as e:
+            rec["error"] = f"{rec['error']} Zernio could not schedule it: {e}"
+            if not rec.get("body"):
+                rec.pop("scheduled_for", None)
+            save()
+            if e.fatal:
+                break
+            continue
+        rec.update(status="scheduled", error=None)
+        booked.append(rec)
+        save()
+    if not booked:
+        return
+    # A second look: one refused right away must not count as taken care of.
+    await _sleep(SCHEDULE_CHECK_SECONDS)
+    for rec in booked:
+        try:
+            _read_leg(rec, await _call(client, key, "GET", f"/posts/{rec['post_id']}"))
+        except ZernioError:
+            pass
+    save()
 
 
 async def upload_job(job_dir, job_id, clips, key, account_id=None):
@@ -362,6 +444,8 @@ async def upload_job(job_dir, job_id, clips, key, account_id=None):
                 save()
             for rec in waiting.values():
                 rec["error"] = "Zernio is still working on it: check again in a few minutes."
+            if not state["error"]:
+                await _schedule_rest(client, key, state, save)
         save()
     except asyncio.CancelledError:
         raise
@@ -370,6 +454,8 @@ async def upload_job(job_dir, job_id, clips, key, account_id=None):
         state["error"] = f"The upload stopped on an unexpected error ({type(e).__name__})."
         save()
     done = sum(1 for r in state["clips"].values() if r.get("status") == "done")
+    later = sum(1 for r in state["clips"].values() if r.get("status") == "scheduled")
     print(f"📺 [zernio] {job_id}: {done} of {len(clips)} clip(s) on YouTube as private"
+          + (f", {later} scheduled" if later else "")
           + (f"; {state['error']}" if state["error"] else ""))
     return state
