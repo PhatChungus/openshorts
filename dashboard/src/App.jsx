@@ -2475,6 +2475,32 @@ function App() {
                   )}
                 </div>
 
+                {!billingEnabled && (openRouterKey || serverKeys.openRouter) && (
+                  <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+                    <span className="text-muted">Clip-picking AI:</span>
+                    <div className="inline-flex rounded-input border border-rule bg-paper2 p-0.5 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setLlmProvider('gemini')}
+                        className={llmProvider !== 'openrouter'
+                          ? 'px-3 py-1 rounded text-xs font-medium bg-brass text-paper'
+                          : 'px-3 py-1 rounded text-xs text-muted hover:text-ink transition-colors'}
+                      >
+                        Gemini
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLlmProvider('openrouter')}
+                        className={llmProvider === 'openrouter'
+                          ? 'px-3 py-1 rounded text-xs font-medium bg-brass text-paper'
+                          : 'px-3 py-1 rounded text-xs text-muted hover:text-ink transition-colors'}
+                      >
+                        OpenRouter ({openRouterModel || openRouterDefaultModel || 'openrouter/free'})
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <MediaInput
                   onProcess={handleProcess}
                   isProcessing={status === 'processing'}
