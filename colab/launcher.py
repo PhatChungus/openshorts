@@ -17,6 +17,7 @@ CUDA, numpy...) but shadows them with this repo's pins, so the notebook's
 kernel is never touched (no "restart runtime"). The list is derived from
 requirements-gpu.lock (``colab_requirements``): no second lock to drift.
 """
+import hashlib
 import json
 import os
 import re
@@ -38,6 +39,7 @@ UPLOADS = Path("/content/uploads")
 LOG = HOME / "server.log"
 PID = HOME / "server.pid"
 API_CODE = HOME / "server.code"        # the commit the running API started from
+API_SECRETS = HOME / "server.secrets"  # SHA-256 fingerprint of secrets loaded into the running API
 DASHBOARD_BUILT = HOME / "dashboard.built"  # the dashboard sources dist/ was built from
 PORT = int(os.environ.get("OPENSHORTS_COLAB_PORT", "8000"))
 DRIVE_ROOT = Path("/content/drive")
@@ -469,13 +471,41 @@ def configure(gemini_api_key=None, youtube_cookies_file=None, ask=True, **keys):
         _say("   The dashboard is running with the old keys: osc.stop() then osc.start().")
 
 
-def _load_colab_secrets():
-    """Silently pull any unset keys from Colab Secrets (no interactive prompt)."""
+def _secrets_fingerprint():
+    """SHA-256 of the currently loaded secret values (never writes raw keys to disk)."""
+    h = hashlib.sha256()
+    for name in SECRET_NAMES:
+        h.update(f"{name}={(_settings.get(name) or '').strip()}\n".encode("utf-8"))
+    return h.hexdigest()
+
+
+def _load_colab_secrets(report=False):
+    """Pull keys from Colab Secrets (no interactive prompt). Reports loaded
+    keys and warns if any secret exists with 'Notebook access' toggled off."""
+    denied = []
     for name in SECRET_NAMES:
         if not _settings.get(name):
-            value = _secret(name)
+            try:
+                value = _secret(name)
+            except Exception:
+                value = None
             if value:
                 _settings[name] = value
+                continue
+            # Check specifically for NotebookAccessError when running on Colab.
+            try:
+                from google.colab import userdata
+                userdata.get(name)
+            except Exception as e:
+                if type(e).__name__ == "NotebookAccessError":
+                    denied.append(name)
+    if report:
+        loaded = [name for name in SECRET_NAMES if (_settings.get(name) or "").strip()]
+        if loaded:
+            _say(f"🔑 Secrets loaded: {', '.join(loaded)}")
+        if denied:
+            _say(f"⚠️ Colab Secrets exist but 'Notebook access' is OFF for: {', '.join(denied)} "
+                 "— toggle it ON in the 🔑 sidebar, then re-run this cell.")
 
 
 def _env():
@@ -527,12 +557,15 @@ def start(wait=180, view="notebook", height=900):
     new-tab link instead, which Colab itself deprecates: browsers' storage
     partitioning breaks proxied tabs (Chrome above all). ``view=None``: no UI."""
     global _server
+    _load_colab_secrets(report=True)
+    if _running_pid() and API_SECRETS.exists() and API_SECRETS.read_text().strip() != _secrets_fingerprint():
+        _say("🔄 Colab Secrets changed since the API started — restarting to load the new keys...")
+        stop()
     if not _running_pid():
         if not _venv_python().exists():
             raise RuntimeError("Run the install cell (osc.setup()) first.")
-        _load_colab_secrets()
-        if not _settings.get("GEMINI_API_KEY"):
-            _say("ℹ️ No GEMINI_API_KEY in Colab Secrets — paste your key in the dashboard.")
+        if not _settings.get("GEMINI_API_KEY") and not _settings.get("OPENROUTER_API_KEY"):
+            _say("ℹ️ No GEMINI_API_KEY or OPENROUTER_API_KEY in Colab Secrets — paste your key in the dashboard.")
         HOME.mkdir(parents=True, exist_ok=True)
         env = _env()
         gpu_note = "GPU: Parakeet + CUDA Whisper + NVENC" if env.get("WHISPER_DEVICE") == "cuda" else "CPU mode"
@@ -541,6 +574,7 @@ def start(wait=180, view="notebook", height=900):
                                    stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         PID.write_text(str(_server.pid))
         API_CODE.write_text(code_id() or "")
+        API_SECRETS.write_text(_secrets_fingerprint())
         deadline = time.time() + wait
         while not _ready():
             if _server.poll() is not None:
